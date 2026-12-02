@@ -588,7 +588,7 @@ const LIVE=true; // set to true in the hosted copy (public/site.html)
 async function deliver(record){
  // POST to /api/apply, which emails the application and (later) forwards it to the CRM/POS.
  if(!LIVE)return {ok:true,preview:true};
- try{const r=await fetch('/api/apply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...record,website:$('a_hp').value})});return {ok:r.ok}}catch(e){return {ok:false}}
+ try{const r=await fetch('/api/apply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...record,website:$('a_hp').value})});let d={};try{d=await r.json()}catch(e){}return {ok:r.ok,error:d.error||('HTTP '+r.status)}}catch(e){return {ok:false,error:'network error'}}
 }
 
 af.addEventListener('submit',async e=>{
@@ -600,7 +600,7 @@ af.addEventListener('submit',async e=>{
  bad.forEach(el=>el.classList.add('bad'));
  if(bad.length){$('a_msg').textContent='Please check the highlighted fields.';bad[0].focus();return}
  $('a_msg').textContent='Sending…';const rec=toRecord(f);const res=await deliver(rec);
- if(!res.ok){$('a_msg').textContent='Something went wrong sending your application. Please try again, or email r.tom@corvalending.com.';return}
+ if(!res.ok){$('a_msg').textContent='Something went wrong sending your application. Please try again, or email r.tom@corvalending.com. (Details: '+res.error+')';return}
  $('a_msg').textContent='';if(LIVE){$('a_prevnote').hidden=true;store.set(AKEY,null);document.querySelectorAll('#a_done > :not(.note)').forEach(e=>e.hidden=true)}
  $('a_json').textContent=JSON.stringify(rec,null,2);af.hidden=true;$('a_done').hidden=false;window.scrollTo(0,0);
 });

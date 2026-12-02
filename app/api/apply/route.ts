@@ -49,7 +49,7 @@ export async function POST(req: Request) {
   r.receivedAt = new Date().toISOString();
 
   const key = process.env.RESEND_API_KEY, to = process.env.APPLY_TO_EMAIL, from = process.env.APPLY_FROM_EMAIL;
-  if (!key || !to || !from) return Response.json({ error: "Email is not configured." }, { status: 500 });
+  if (!key || !to || !from) return Response.json({ error: `Email is not configured: missing ${[!key && "RESEND_API_KEY", !to && "APPLY_TO_EMAIL", !from && "APPLY_FROM_EMAIL"].filter(Boolean).join(", ")}` }, { status: 500 });
 
   const json = JSON.stringify(r, null, 2);
   const sent = await fetch("https://api.resend.com/emails", {
@@ -62,7 +62,13 @@ export async function POST(req: Request) {
       attachments: [{ filename: "application.json", content: Buffer.from(json).toString("base64") }],
     }),
   });
-  if (!sent.ok) { console.error("Resend error", sent.status, await sent.text()); return Response.json({ error: "Could not send." }, { status: 502 }); }
+  if (!sent.ok) {
+    const body = await sent.text();
+    console.error("Resend error", sent.status, body);
+    let reason = "";
+    try { reason = String(JSON.parse(body).message ?? ""); } catch {}
+    return Response.json({ error: `Email service error (${sent.status})${reason ? ": " + reason.slice(0, 200) : ""}` }, { status: 502 });
+  }
 
   // Later: forward the same record to a CRM or POS. Failure here never loses the application, since email already went out.
   const hook = process.env.CRM_WEBHOOK_URL;
