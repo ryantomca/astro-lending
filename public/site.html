@@ -152,7 +152,7 @@ footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr)
  <div class="hero band" style="padding-bottom:0">
   <div class="wrap row">
    <div>
-    <h1>Astro Lending: home loans in California, investment property loans in 47 more states.</h1>
+    <h1>Astro Lending: home loans in California and 47 other states, in plain numbers.</h1>
     <p>Purchase, refinance and cash-out loans with Corva Lending. Run your own payment, compare buydowns and see sample pricing before we ever talk.</p>
     <p style="display:flex;flex-wrap:wrap;gap:10px"><a class="btn" href="#apply">Start your application</a><a class="btn ghost" href="#payment">Estimate a payment</a></p>
    </div>
@@ -205,10 +205,10 @@ footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr)
  <div class="band" style="background:var(--panel)"><div class="wrap cols2">
   <div>
    <h2>Where we lend</h2>
-   <p><b>California:</b> home loans for primary residences, second homes and investment property.</p><p><b>47 other states:</b> business-purpose loans on investment property only, such as DSCR rental loans. We do not lend in Hawaii or New York.</p>
+   <p>Based in California and lending in 48 states, with every program available in each: conventional, FHA, VA, jumbo and DSCR investor loans. We do not lend in Hawaii or New York.</p>
    <p class="mut small">Licensing is listed in the footer and can be verified on <a href="https://www.nmlsconsumeraccess.org/">NMLS Consumer Access</a>.</p>
   </div>
-  <div><div class="states" id="stateGrid" aria-label="States served"></div><p class="small mut" style="margin-top:10px">Coral: all loan types. Outlined: investment property only. Struck through: not served.</p></div>
+  <div><div class="states" id="stateGrid" aria-label="States served"></div><p class="small mut" style="margin-top:10px">Coral: home base. Outlined: served. Struck through: not served.</p></div>
  </div></div>
  <div class="band"><div class="wrap cols2">
   <div><h2>How it works</h2><p>Send a short application. Ryan reviews it, calls you within one business day, and only then asks for documents through a secure portal.</p></div>
@@ -282,7 +282,7 @@ footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr)
 <!-- RATES -->
 <section class="view band" id="v-rates"><div class="wrap">
  <h1>Sample rate sheet</h1>
- <p class="mut">Sample pricing as of <span id="r_date"></span>. Assumes a 760+ credit score, 75% loan-to-value, primary residence, single-family home and a 30-day lock. Not an offer or a rate lock. Owner-occupied programs (conventional, FHA, VA, jumbo) are available in California only; outside California we offer business-purpose investment property loans such as DSCR.</p>
+ <p class="mut">Sample pricing as of <span id="r_date"></span>. Assumes a 760+ credit score, 75% loan-to-value, primary residence, single-family home and a 30-day lock. Not an offer or a rate lock.</p>
  <div class="fld" style="max-width:16em"><label for="r_amt">Loan amount for payments</label><input id="r_amt" inputmode="numeric" value="500,000"></div>
  <div class="scroll"><table id="r_tbl"></table></div>
  <div class="cols2" style="margin-top:40px">
@@ -344,7 +344,6 @@ footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr)
     <div class="fld"><label for="a_state">State <span class="req">*</span></label><select id="a_state" name="state" required></select></div>
     <div class="fld"><label for="a_zip">ZIP code</label><input id="a_zip" name="zip" inputmode="numeric" maxlength="5"></div>
    </div>
-   <p class="note" id="a_biz" hidden>Outside California, Corva Lending makes business-purpose loans on investment property only. Property use and loan type are set to match.</p>
    <div class="fld"><label for="a_addr">Address, if you have one</label><input id="a_addr" name="address" autocomplete="street-address"></div>
    <div class="two">
     <div class="fld"><label for="a_use">How you'll use it</label><select id="a_use" name="occupancy"><option>Primary residence</option><option>Second home</option><option>Investment property</option></select></div>
@@ -385,7 +384,6 @@ footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr)
    </div>
    <div class="fld"><label for="a_notes">Anything else Ryan should know</label><textarea id="a_notes" name="notes"></textarea></div>
   </fieldset>
-  <label class="check" id="a_bizrow" hidden style="margin-bottom:14px"><input type="checkbox" id="a_bizok" name="businessPurposeConfirmed"> <span>I confirm this loan is for business purposes on an investment property that I will not live in. <span class="req">*</span></span></label>
   <label class="check"><input type="checkbox" id="a_ok" name="consent" required> <span>I agree to be contacted by phone, text or email about my inquiry. Message and data rates may apply. This is not a credit application and does not authorize a credit check. <span class="req">*</span></span></label>
   <input type="text" id="a_hp" name="website_hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
   <p class="msg" id="a_msg" role="alert"></p>
@@ -426,7 +424,7 @@ const commas=el=>{const v=num(el.value);if(el.value.trim()!=='')el.value=Math.ro
 const ALL={AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',CT:'Connecticut',DE:'Delaware',FL:'Florida',GA:'Georgia',HI:'Hawaii',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',KS:'Kansas',KY:'Kentucky',LA:'Louisiana',ME:'Maine',MD:'Maryland',MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',MS:'Mississippi',MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',NJ:'New Jersey',NM:'New Mexico',NY:'New York',NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',RI:'Rhode Island',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',WA:'Washington',WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming'};
 const EXCLUDED=['HI','NY'];
 const SERVED=Object.keys(ALL).filter(k=>!EXCLUDED.includes(k));
-$('stateGrid').innerHTML=Object.keys(ALL).map(k=>`<span class="${k==='CA'?'ca':EXCLUDED.includes(k)?'no':'inv'}" title="${ALL[k]}${k==='CA'?': all loan types':EXCLUDED.includes(k)?': not served':': investment property only'}">${k}</span>`).join('');
+$('stateGrid').innerHTML=Object.keys(ALL).map(k=>`<span class="${k==='CA'?'ca':EXCLUDED.includes(k)?'no':'inv'}" title="${ALL[k]}${k==='CA'?': home base':EXCLUDED.includes(k)?': not served':''}">${k}</span>`).join('');
 $('a_state').innerHTML='<option value="">Choose a state</option>'+['CA',...SERVED.filter(k=>k!=='CA').sort((a,b)=>ALL[a].localeCompare(ALL[b]))].map(k=>`<option value="${k}">${ALL[k]}</option>`).join('');
 
 /* stars in the hero scene */
@@ -548,21 +546,18 @@ function drawTerms(){
 /* ---------- application ---------- */
 const af=$('af'),AKEY='appDraft';
 const purpose=()=>af.querySelector('input[name=purpose]:checked').value;
-const syncState=()=>{const st=$('a_state').value,out=!!st&&st!=='CA';$('a_biz').hidden=!out;$('a_bizrow').hidden=!out;$('a_bizok').required=out;
- for(const o of $('a_use').options)o.disabled=out&&o.value!=='Investment property';if(out)$('a_use').value='Investment property';
- for(const o of $('a_prog').options)o.disabled=out&&!['Not sure yet','DSCR (investor)'].includes(o.value);if(out&&$('a_prog').selectedOptions[0].disabled)$('a_prog').value='DSCR (investor)'};
 const syncPurpose=()=>{const buy=purpose()==='Purchase';$('l_val').innerHTML=(buy?'Purchase price':'Estimated home value')+' <span class="req">*</span>';$('l_dp').textContent=buy?'Down payment':'Current loan balance'};
 const draft=store.get(AKEY);
 if(draft)for(const el of af.elements){if(!el.name||!(el.name in draft))continue;if(el.type==='radio')el.checked=el.value===draft[el.name];else if(el.type==='checkbox')el.checked=!!draft[el.name];else el.value=draft[el.name]}
-syncPurpose();syncState();
+syncPurpose();
 const readForm=()=>{const o={};for(const el of af.elements){if(!el.name)continue;if(el.type==='radio'){if(el.checked)o[el.name]=el.value}else if(el.type==='checkbox')o[el.name]=el.checked;else o[el.name]=el.value.trim()}return o};
-af.addEventListener('input',e=>{if(e.target.name==='purpose')syncPurpose();if(e.target.name==='state')syncState();e.target.classList.remove('bad');store.set(AKEY,readForm())});
+af.addEventListener('input',e=>{if(e.target.name==='purpose')syncPurpose();e.target.classList.remove('bad');store.set(AKEY,readForm())});
 ['a_val','a_dp','a_inc','a_assets'].forEach(k=>$(k).addEventListener('blur',()=>commas($(k))));
 
 /* The record every destination receives. Email today; CRM or POS later. */
 const toRecord=f=>({schema:'lead.v1',source:'website',submittedAt:new Date().toISOString(),
  borrower:{firstName:f.firstName,lastName:f.lastName,email:f.email,phone:f.phone,contactPreference:f.contactPref,creditRange:f.creditRange,firstTimeBuyer:f.firstTimeBuyer,militaryOrVeteran:f.military,hasCoBorrower:f.coBorrower},
- loan:{purpose:f.purpose,program:f.program,timeline:f.timeline,businessPurpose:f.state!=='CA',businessPurposeConfirmed:f.state!=='CA'?f.businessPurposeConfirmed:null},
+ loan:{purpose:f.purpose,program:f.program,timeline:f.timeline},
  property:{state:f.state,zip:f.zip,address:f.address,occupancy:f.occupancy,type:f.propertyType,value:num(f.value),[f.purpose==='Purchase'?'downPayment':'currentBalance']:num(f.downOrBalance)},
  finances:{employment:f.employment,yearsInLine:num(f.yearsInLine),annualIncome:num(f.annualIncome),assets:num(f.assets)},
  notes:f.notes,consent:{contact:f.consent,text:'Agreed to be contacted by phone, text or email. Not a credit application.'}});
@@ -581,7 +576,6 @@ af.addEventListener('submit',async e=>{
  if(f.email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email))bad.push($('a_em'));
  if(f.phone&&f.phone.replace(/\D/g,'').length<10)bad.push($('a_ph'));
  if(f.state&&EXCLUDED.includes(f.state))bad.push($('a_state'));
- if(f.state&&f.state!=='CA'&&f.occupancy!=='Investment property')bad.push($('a_use'));
  bad.forEach(el=>el.classList.add('bad'));
  if(bad.length){$('a_msg').textContent='Please check the highlighted fields.';bad[0].focus();return}
  $('a_msg').textContent='Sending…';const rec=toRecord(f);const res=await deliver(rec);
@@ -589,7 +583,7 @@ af.addEventListener('submit',async e=>{
  $('a_msg').textContent='';if(LIVE){$('a_prevnote').hidden=true;store.set(AKEY,null);document.querySelectorAll('#a_done > :not(.note)').forEach(e=>e.hidden=true)}
  $('a_json').textContent=JSON.stringify(rec,null,2);af.hidden=true;$('a_done').hidden=false;window.scrollTo(0,0);
 });
-$('a_clear').addEventListener('click',()=>{af.reset();store.set(AKEY,null);syncPurpose();syncState()});
+$('a_clear').addEventListener('click',()=>{af.reset();store.set(AKEY,null);syncPurpose()});
 $('a_again').addEventListener('click',()=>{af.hidden=false;$('a_done').hidden=true});
 $('a_copy').addEventListener('click',async e=>{try{await navigator.clipboard.writeText($('a_json').textContent);e.target.textContent='Copied'}catch(err){e.target.textContent='Select the text below to copy'}});
 

@@ -13,10 +13,10 @@ which emails them through Resend and can later forward the same JSON record to a
 |---|---|
 | RESEND_API_KEY | API key from resend.com |
 | APPLY_TO_EMAIL | r.tom@corvalending.com |
-| APPLY_FROM_EMAIL | Astro Lending <applications@astrolending.com> |
+| APPLY_FROM_EMAIL | Astro Lending <applications@astrolending.io> |
 | CRM_WEBHOOK_URL | (optional, later) CRM/POS webhook that receives the record |
 
 ## Application record
 Every submission is one JSON record (`schema: "lead.v1"`) with `borrower`, `loan`, `property`,
 `finances`, `notes` and `consent`. No SSN or date of birth is collected.
-Outside California the server only accepts investment-property, business-purpose applications.
+Applications from Hawaii and New York are rejected.
