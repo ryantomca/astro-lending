@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Astro Lending</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a money tool for home buyers, calm, exact, trustworthy
+   IDEA a mission control console at night: deep space ground, starlight type, readouts that glow quietly
+   PICTURE home page: a night sky over Earth's curved horizon with one lit house; tools: the live payment drawn large
+   COLOUR one fixed night palette: space #070b16, panels #0f1528, starlight ink #e9edf7, comet blue #7ea6ff, coral #ff7a59 for actions
+   TYPE Space Grotesk 700 display + Inter text
+   LAYOUT header and hero over the sky, title across top with the scene beneath; tools put inputs left and live result right, results first on phones */
+:root{color-scheme:dark;
+--bg:#070b16;--ink:#e9edf7;--mut:#98a3bd;
+--pac:#7ea6ff;--band:#0a1022;--bandink:#ffffff;
+--pop:#ff7a59;--line:#222c47;--panel:#0f1528;
+--ok:#4fd1a1;--err:#ff8b80}
+
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg) radial-gradient(1200px 600px at 80% -10%,#16224a 0,transparent 60%) no-repeat;color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Space Grotesk',Inter,sans-serif;letter-spacing:-.02em;line-height:1.08;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,52px);font-weight:800}
+h2{font-size:clamp(26px,3.4vw,36px);font-weight:700}
+h3{font-size:19px;font-weight:700}
+p{margin:0 0 1em;max-width:68ch}
+a{color:var(--pac)}
+.band{padding-block:clamp(28px,4vw,60px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.mut{color:var(--mut)}
+.small{font-size:14px}
+.nw{white-space:nowrap}
+header.top{background:color-mix(in srgb,var(--band) 88%,transparent);backdrop-filter:blur(8px);color:var(--bandink);position:sticky;top:0;z-index:5;border-bottom:1px solid color-mix(in srgb,#fff 14%,transparent)}
+.bar{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;padding:10px max(5vw,16px)}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font:800 19px 'Space Grotesk',sans-serif;margin-right:auto}
+.brand small{display:block;font:500 12px Inter,sans-serif;opacity:.8}
+nav{display:flex;flex-wrap:wrap;gap:2px}
+nav a{color:#fff;text-decoration:none;padding:10px 10px;border-radius:8px;font-size:15px;opacity:.86}
+nav a:hover{opacity:1;background:color-mix(in srgb,#fff 12%,transparent)}
+nav a[aria-current=page]{opacity:1;background:color-mix(in srgb,#fff 18%,transparent)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:10px;border:0;background:var(--pop);color:#1a0d08;font:600 16px Inter,sans-serif;text-decoration:none;cursor:pointer}
+.btn:hover{filter:brightness(1.07)}
+.btn.ghost{background:transparent;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}
+:focus-visible{outline:3px solid var(--pop);outline-offset:2px}
+.view{display:none}.view.on{display:block}
+.hero{background:transparent;color:#fff}
+.hero .row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px 48px;align-items:end}
+.hero p{color:#c9d3ea;font-size:18px}
+.ratecard{background:color-mix(in srgb,#fff 10%,transparent);border:1px solid color-mix(in srgb,#fff 22%,transparent);border-radius:14px;padding:18px 20px}
+.ratecard b{display:block;font:800 clamp(40px,5vw,56px)/1 'Space Grotesk',sans-serif}
+.scene{display:block;margin-inline:calc(-1*max(5vw,16px));width:calc(100% + 2*max(5vw,16px));max-width:none;height:clamp(180px,26vw,320px)}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(12.5em,1fr));gap:0 32px}
+.tools a{display:block;padding:18px 0;border-top:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.tools a b{display:block;font:700 20px 'Space Grotesk',sans-serif;color:var(--pac)}
+.tools a:hover b{text-decoration:underline}
+.states{display:grid;grid-template-columns:repeat(auto-fill,minmax(3.2em,1fr));gap:6px;margin-top:12px}
+.states span{text-align:center;padding:8px 0;border-radius:6px;background:var(--panel);font-size:14px;font-weight:600}
+.states span.ca{background:var(--pop);color:#1a0d08}
+.states span.inv{background:transparent;box-shadow:inset 0 0 0 1.5px var(--pac)}
+.states span.no{background:transparent;color:var(--mut);text-decoration:line-through;box-shadow:inset 0 0 0 1px var(--line)}
+.cols2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px 56px}
+.tool{display:grid;grid-template-columns:minmax(0,22em) minmax(0,1fr);gap:28px 48px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+.fld{display:grid;gap:4px;margin-bottom:14px}
+.fld label,.lbl{font-size:14px;font-weight:600}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+input,select,textarea{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:9px;min-height:44px;padding:8px 11px;width:100%}
+textarea{min-height:90px}
+input:focus,select:focus,textarea:focus{border-color:var(--pac);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--pac) 25%,transparent)}
+input[type=range]{padding:0;border:0;accent-color:var(--pop);min-height:28px;background:transparent}
+.big{font:800 clamp(44px,7vw,76px)/1 'Space Grotesk',sans-serif;letter-spacing:-.03em;color:var(--ink)}
+.parts{margin:22px 0}
+.prow{display:grid;grid-template-columns:9em minmax(0,1fr) 6.5em;gap:12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
+.prow i{display:block;height:14px;border-radius:3px;background:var(--pac)}
+.prow:first-child i{background:var(--pop)}
+.prow span:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kfig{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:16px;margin:8px 0 18px}
+.kfig div{border-top:2px solid var(--pac);padding-top:8px}
+.kfig b{display:block;font:700 22px 'Space Grotesk',sans-serif;white-space:nowrap}
+.kfig span{font-size:13px;color:var(--mut)}
+.fig{position:relative;min-height:260px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Inter,sans-serif;fill:var(--mut);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:44px;padding:0 14px;border-radius:9px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px Inter,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--pac);border-color:var(--pac);color:#070b16}
+.bd{display:grid;grid-template-columns:4.5em minmax(0,1fr) 6.5em;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.bd i{display:block;height:26px;border-radius:4px;background:var(--pac)}
+.bd.sub i{background:linear-gradient(90deg,var(--pac) var(--p),color-mix(in srgb,var(--pop) 30%,transparent) var(--p))}
+.bd span:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+thead th{font-size:13px;color:var(--mut);font-weight:600;border-bottom:2px solid var(--ink)}
+td.num,th.num{font-variant-numeric:tabular-nums}
+.ladder{display:grid;grid-template-columns:4.5em minmax(0,1fr) minmax(0,1fr) 6em;align-items:center;gap:0 0}
+.ladder>div{padding:6px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.ladder .l{display:flex;justify-content:flex-end}.ladder .r{display:flex}
+.ladder .l i{height:16px;background:var(--ok);border-radius:3px 0 0 3px}
+.ladder .r i{height:16px;background:var(--pop);border-radius:0 3px 3px 0}
+.ladder .r{border-left:1.5px solid var(--ink)}
+.ladder .v{text-align:right;white-space:nowrap}
+.ladder .par{font-weight:700}
+.sheet{border:1.5px solid var(--ink);border-radius:4px;padding:clamp(16px,3vw,28px)}
+.sheet h3{border-bottom:2px solid var(--ink);padding-bottom:6px;margin-top:22px}
+.dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0}.dl dd{padding-left:16px}
+.dl dt,.dl dd{margin:0;padding:7px 0;border-bottom:1px solid var(--line)}
+.dl dd{text-align:right;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+form.app{max-width:760px}
+fieldset{border:0;border-top:2px solid var(--ink);margin:0 0 26px;padding:14px 0 0}
+legend{font:700 20px 'Space Grotesk',sans-serif;padding-right:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1.5px solid var(--line);border-radius:9px;font-weight:500;cursor:pointer}
+.chips input{width:18px;min-height:18px;accent-color:var(--pac)}
+.chips label:has(input:checked){border-color:var(--pac);background:color-mix(in srgb,var(--pac) 10%,transparent)}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:15px}
+.check input{width:20px;min-height:20px;margin-top:2px;flex:none;accent-color:var(--pac)}
+.req{color:var(--pop)}
+.bad{border-color:var(--err)}
+.msg{color:var(--err);font-size:14px;min-height:1em}
+.note{border-left:3px solid var(--pac);padding:10px 14px;background:var(--panel);border-radius:0 8px 8px 0;font-size:15px}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;font-size:13px;overflow-x:auto;max-height:340px}
+footer{background:var(--band);border-top:1px solid var(--line);color:#dce8f5;font-size:14px}
+footer a{color:#fff}
+footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:20px 40px}
+.eho{display:flex;gap:12px;align-items:center}
+@media(max-width:900px){.tool{grid-template-columns:minmax(0,1fr)}.tool>div{order:-1}.hero .row{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.cols2,.two{grid-template-columns:minmax(0,1fr)}nav a{padding:10px 8px;font-size:14px}.prow{grid-template-columns:7em minmax(0,1fr) 5.5em}table{font-size:13px}th,td{padding:6px 4px}.sticky{position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line)}}
+@media(prefers-reduced-motion:no-preference){.prow i,.bd i,.ladder i{transition:width .35s ease}}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="bar">
+  <a class="brand" href="#home" aria-label="Home">
+   <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><ellipse cx="18" cy="19" rx="16" ry="6.5" fill="none" stroke="#7ea6ff" stroke-width="1.6" transform="rotate(-18 18 19)"/><path d="M10 20 18 12.5l8 7.5v8H10z" fill="#e9edf7"/><rect x="16" y="22" width="4" height="6" fill="#ff7a59"/><circle cx="29" cy="7" r="1.8" fill="#fff"/></svg>
+   <span>Astro Lending<small>Ryan Mehlert Tom · NMLS #2606920</small></span>
+  </a>
+  <nav id="nav">
+   <a href="#home">Home</a><a href="#payment">Payment</a><a href="#buydown">Buydowns</a><a href="#rates">Rates</a><a href="#terms">Home terms</a><a href="#apply">Apply</a>
+  </nav>
+ </div>
+</header>
+
+<main>
+<!-- HOME -->
+<section class="view" id="v-home">
+ <div class="hero band" style="padding-bottom:0">
+  <div class="wrap row">
+   <div>
+    <h1>Astro Lending: home loans in California, investment property loans in 47 more states.</h1>
+    <p>Purchase, refinance and cash-out loans with Corva Lending. Run your own payment, compare buydowns and see sample pricing before we ever talk.</p>
+    <p style="display:flex;flex-wrap:wrap;gap:10px"><a class="btn" href="#apply">Start your application</a><a class="btn ghost" href="#payment">Estimate a payment</a></p>
+   </div>
+   <div class="ratecard">
+    <span class="small">Sample 30-year fixed, conventional</span>
+    <b id="hRate">6.250%</b>
+    <span class="small" id="hApr">APR 6.33% · 0.375 points</span>
+    <p class="small" style="margin:10px 0 0;opacity:.85">Sample pricing for illustration. Your rate depends on credit, loan amount, property and lock period.</p>
+   </div>
+  </div>
+  <svg class="scene" viewBox="0 0 1200 320" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+   <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070b16" stop-opacity="0"/><stop offset="1" stop-color="#13204a"/></linearGradient>
+    <radialGradient id="glow" cx=".5" cy="1" r=".7"><stop offset="0" stop-color="#7ea6ff" stop-opacity=".55"/><stop offset="1" stop-color="#7ea6ff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="earth" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2b5c"/><stop offset="1" stop-color="#0a1022"/></linearGradient>
+    <linearGradient id="pl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb199"/><stop offset="1" stop-color="#c8462a"/></linearGradient>
+    <clipPath id="plc"><circle cx="950" cy="105" r="46"/></clipPath>
+   </defs>
+   <rect width="1200" height="320" fill="url(#sky)"/>
+   <g id="stars"></g>
+   <circle cx="950" cy="105" r="46" fill="url(#pl)"/>
+   <circle cx="972" cy="88" r="46" fill="#0a1022" opacity=".45" clip-path="url(#plc)"/>
+   <ellipse cx="950" cy="105" rx="82" ry="14" fill="none" stroke="#ffd3c4" stroke-width="3" opacity=".7" transform="rotate(-14 950 105)"/>
+   <ellipse cx="600" cy="620" rx="900" ry="380" fill="url(#glow)"/>
+   <ellipse cx="600" cy="640" rx="860" ry="380" fill="url(#earth)" stroke="#7ea6ff" stroke-width="2" stroke-opacity=".8"/>
+   <g transform="translate(540 196)">
+    <ellipse cx="60" cy="70" rx="110" ry="8" fill="#000" opacity=".35"/>
+    <rect x="0" y="30" width="120" height="40" fill="#1f2a4f"/>
+    <rect x="80" y="30" width="40" height="40" fill="#18213f"/>
+    <path d="M-10 33 L60 -8 L130 33 Z" fill="#2a3866"/>
+    <path d="M60 -8 L130 33 L108 33 Z" fill="#1d284c"/>
+    <path d="M-10 33 L60 -8" stroke="#7ea6ff" stroke-width="2"/>
+    <rect x="14" y="40" width="22" height="16" fill="#ffcf8a"/><rect x="48" y="44" width="20" height="26" fill="#ff7a59"/>
+    <rect x="88" y="40" width="22" height="16" fill="#ffcf8a"/>
+   </g>
+   <path d="M120 70 Q 300 10 460 60" fill="none" stroke="#e9edf7" stroke-width="1.5" stroke-dasharray="2 6" opacity=".5"/>
+   <circle cx="460" cy="60" r="3" fill="#fff"/>
+  </svg>
+ </div>
+ <div class="band"><div class="wrap">
+  <h2>Everything you need before you call</h2>
+  <div class="tools">
+   <a href="#payment"><b>Mortgage payment calculator</b>Principal, interest, taxes, insurance, HOA and mortgage insurance, with a live balance chart.</a>
+   <a href="#buydown"><b>Rate buydown calculator</b>Compare 2-1, 3-2-1 and 1-0 temporary buydowns against buying permanent points, with break-even months.</a>
+   <a href="#rates"><b>Sample rate sheet</b>Typical pricing by program, and how paying points or taking a lender credit moves your rate.</a>
+   <a href="#terms"><b>Payment terms for a home</b>Enter a specific house and see loan terms, projected payments, cash to close and the yearly payoff schedule.</a>
+   <a href="#apply"><b>Loan application</b>About ten minutes. No Social Security number needed to get started.</a>
+  </div>
+ </div></div>
+ <div class="band" style="background:var(--panel)"><div class="wrap cols2">
+  <div>
+   <h2>Where we lend</h2>
+   <p><b>California:</b> home loans for primary residences, second homes and investment property.</p><p><b>47 other states:</b> business-purpose loans on investment property only, such as DSCR rental loans. We do not lend in Hawaii or New York.</p>
+   <p class="mut small">Licensing is listed in the footer and can be verified on <a href="https://www.nmlsconsumeraccess.org/">NMLS Consumer Access</a>.</p>
+  </div>
+  <div><div class="states" id="stateGrid" aria-label="States served"></div><p class="small mut" style="margin-top:10px">Coral: all loan types. Outlined: investment property only. Struck through: not served.</p></div>
+ </div></div>
+ <div class="band"><div class="wrap cols2">
+  <div><h2>How it works</h2><p>Send a short application. Ryan reviews it, calls you within one business day, and only then asks for documents through a secure portal.</p></div>
+  <div><h3>What to have handy</h3><p class="mut">Recent pay stubs or tax returns, two months of bank statements, and the address of the home if you have one picked out.</p><a class="btn" href="#apply">Start your application</a></div>
+ </div></div>
+</section>
+
+<!-- PAYMENT -->
+<section class="view band" id="v-payment"><div class="wrap">
+ <h1>Mortgage payment calculator</h1>
+ <div class="tool">
+  <form class="panel" id="pf" onsubmit="return false">
+   <div class="fld"><label for="p_price">Home price</label><input id="p_price" inputmode="numeric" value="850,000"></div>
+   <div class="two">
+    <div class="fld"><label for="p_downpct">Down payment %</label><input id="p_downpct" inputmode="decimal" value="20"></div>
+    <div class="fld"><label for="p_down">Down payment $</label><input id="p_down" inputmode="numeric" value="170,000"></div>
+   </div>
+   <div class="two">
+    <div class="fld"><label for="p_rate">Interest rate %</label><input id="p_rate" inputmode="decimal" value="6.25"></div>
+    <div class="fld"><label for="p_term">Loan term</label><select id="p_term"><option value="30">30 years</option><option value="25">25 years</option><option value="20">20 years</option><option value="15">15 years</option><option value="10">10 years</option></select></div>
+   </div>
+   <div class="two">
+    <div class="fld"><label for="p_tax">Property tax %/yr</label><input id="p_tax" inputmode="decimal" value="1.1"></div>
+    <div class="fld"><label for="p_ins">Insurance $/yr</label><input id="p_ins" inputmode="numeric" value="1,800"></div>
+   </div>
+   <div class="two">
+    <div class="fld"><label for="p_hoa">HOA $/mo</label><input id="p_hoa" inputmode="numeric" value="0"></div>
+    <div class="fld"><label for="p_pmi">Mortgage ins. %/yr</label><input id="p_pmi" inputmode="decimal" value="0.5"></div>
+   </div>
+   <p class="small mut" style="margin:0">California property tax is about 1.1% of the purchase price plus local assessments. Mortgage insurance applies only below 20% down.</p>
+  </form>
+  <div>
+   <div class="sticky"><span class="mut">Estimated monthly payment</span><div class="big" id="p_total">$0</div></div>
+   <div class="parts" id="p_parts"></div>
+   <div class="kfig" id="p_k"></div>
+   <h3>Loan balance and interest paid over time</h3>
+   <div class="fig" id="p_fig"><svg id="p_svg" role="img" aria-label="Loan balance chart"></svg></div>
+   <p style="margin-top:14px"><a href="#terms">See full payment terms and payoff schedule for this home</a></p>
+  </div>
+ </div>
+</div></section>
+
+<!-- BUYDOWN -->
+<section class="view band" id="v-buydown"><div class="wrap">
+ <h1>Interest rate buydown calculator</h1>
+ <div class="tool">
+  <form class="panel" onsubmit="return false">
+   <div class="fld"><label for="b_amt">Loan amount</label><input id="b_amt" inputmode="numeric" value="680,000"></div>
+   <div class="two">
+    <div class="fld"><label for="b_rate">Note rate %</label><input id="b_rate" inputmode="decimal" value="6.25"></div>
+    <div class="fld"><label for="b_term">Term</label><select id="b_term"><option value="30">30 years</option><option value="15">15 years</option></select></div>
+   </div>
+   <div class="fld"><span class="lbl">Buydown type</span><div class="seg" id="b_type"></div></div>
+   <div id="b_perm" class="two">
+    <div class="fld"><label for="b_pts">Points paid</label><input id="b_pts" inputmode="decimal" value="2"></div>
+    <div class="fld"><label for="b_per">Rate drop per point %</label><input id="b_per" inputmode="decimal" value="0.25"></div>
+   </div>
+   <p class="small mut" style="margin:0">A temporary buydown is prepaid into an escrow account, often by the seller or builder, and covers part of each payment in the early years. You still qualify at the note rate. Permanent points lower the rate for the life of the loan.</p>
+  </form>
+  <div>
+   <div class="sticky"><span class="mut" id="b_headl">Year one payment</span><div class="big" id="b_big">$0</div><span id="b_sub" class="mut"></span></div>
+   <h3 style="margin-top:22px">Monthly principal and interest by year</h3>
+   <div id="b_bars"></div>
+   <div class="kfig" id="b_k" style="margin-top:18px"></div>
+   <h3>All options side by side</h3>
+   <div class="scroll"><table id="b_tbl"></table></div>
+  </div>
+ </div>
+</div></section>
+
+<!-- RATES -->
+<section class="view band" id="v-rates"><div class="wrap">
+ <h1>Sample rate sheet</h1>
+ <p class="mut">Sample pricing as of <span id="r_date"></span>. Assumes a 760+ credit score, 75% loan-to-value, primary residence, single-family home and a 30-day lock. Not an offer or a rate lock. Owner-occupied programs (conventional, FHA, VA, jumbo) are available in California only; outside California we offer business-purpose investment property loans such as DSCR.</p>
+ <div class="fld" style="max-width:16em"><label for="r_amt">Loan amount for payments</label><input id="r_amt" inputmode="numeric" value="500,000"></div>
+ <div class="scroll"><table id="r_tbl"></table></div>
+ <div class="cols2" style="margin-top:40px">
+  <div>
+   <h2>Paying points or taking a credit</h2>
+   <p>Every program has a ladder of rates. Pay points (orange) to drop the rate, or choose a higher rate and receive a lender credit (green) toward closing costs. The bold row is par: no points, no credit.</p>
+   <p class="mut small">One point equals 1% of the loan amount. Shown for the conventional 30-year fixed at the loan amount above.</p>
+  </div>
+  <div>
+   <div class="ladder" id="r_lad"></div>
+  </div>
+ </div>
+</div></section>
+
+<!-- TERMS -->
+<section class="view band" id="v-terms"><div class="wrap">
+ <h1>Payment terms for a specific home</h1>
+ <div class="tool">
+  <form class="panel" onsubmit="return false">
+   <div class="fld"><label for="t_addr">Property address</label><input id="t_addr" value="2418 Linden Ave, Pasadena, CA 91104"></div>
+   <div class="fld"><label for="t_type">Loan program</label><select id="t_type"><option>Conventional</option><option>FHA</option><option>VA</option><option>Jumbo</option></select></div>
+   <div class="two">
+    <div class="fld"><label for="t_cc">Closing costs %</label><input id="t_cc" inputmode="decimal" value="2.5"></div>
+    <div class="fld"><label for="t_pre">Prepaids &amp; escrow $</label><input id="t_pre" inputmode="numeric" value="6,500"></div>
+   </div>
+   <p class="small mut" style="margin:0">Price, down payment, rate, term, taxes and insurance come from the <a href="#payment">payment calculator</a>. Change them there and this page follows.</p>
+  </form>
+  <div class="sheet">
+   <h2 id="t_title" style="font-size:24px">Loan terms</h2>
+   <p class="mut small" id="t_sub" style="margin:0"></p>
+   <h3>Loan terms</h3><dl class="dl" id="t_terms"></dl>
+   <h3>Projected payments</h3><div class="scroll"><table id="t_proj"></table></div>
+   <h3>Cash to close</h3><dl class="dl" id="t_cash"></dl>
+   <h3>Comparisons</h3><dl class="dl" id="t_cmp"></dl>
+   <p class="small mut" style="margin-top:14px">An estimate for discussion only, not a Loan Estimate. Your official Loan Estimate arrives within three business days of a complete application.</p>
+  </div>
+ </div>
+ <h2 style="margin-top:40px">Payoff schedule by year</h2>
+ <div class="scroll"><table id="t_amort"></table></div>
+</div></section>
+
+<!-- APPLY -->
+<section class="view band" id="v-apply"><div class="wrap">
+ <h1>Start your loan application</h1>
+ <p class="mut">About ten minutes. Your progress saves on this device. We never ask for your Social Security number on this form; if you move forward, Ryan sends a secure link for that.</p>
+ <form class="app" id="af" novalidate>
+  <fieldset><legend>Your loan</legend>
+   <div class="fld"><span class="lbl">I want to <span class="req">*</span></span><div class="chips" id="g_purpose">
+    <label><input type="radio" name="purpose" value="Purchase" checked> Buy a home</label>
+    <label><input type="radio" name="purpose" value="Refinance"> Refinance</label>
+    <label><input type="radio" name="purpose" value="Cash-out refinance"> Take cash out</label></div></div>
+   <div class="two">
+    <div class="fld"><label for="a_prog">Loan type</label><select id="a_prog" name="program"><option>Not sure yet</option><option>Conventional</option><option>FHA</option><option>VA</option><option>Jumbo</option><option>DSCR (investor)</option></select></div>
+    <div class="fld"><label for="a_when">Timeline</label><select id="a_when" name="timeline"><option>Just exploring</option><option>Within 30 days</option><option>1 to 3 months</option><option>3 to 6 months</option><option>Under contract now</option></select></div>
+   </div>
+  </fieldset>
+  <fieldset><legend>The property</legend>
+   <div class="two">
+    <div class="fld"><label for="a_state">State <span class="req">*</span></label><select id="a_state" name="state" required></select></div>
+    <div class="fld"><label for="a_zip">ZIP code</label><input id="a_zip" name="zip" inputmode="numeric" maxlength="5"></div>
+   </div>
+   <p class="note" id="a_biz" hidden>Outside California, Corva Lending makes business-purpose loans on investment property only. Property use and loan type are set to match.</p>
+   <div class="fld"><label for="a_addr">Address, if you have one</label><input id="a_addr" name="address" autocomplete="street-address"></div>
+   <div class="two">
+    <div class="fld"><label for="a_use">How you'll use it</label><select id="a_use" name="occupancy"><option>Primary residence</option><option>Second home</option><option>Investment property</option></select></div>
+    <div class="fld"><label for="a_ptype">Property type</label><select id="a_ptype" name="propertyType"><option>Single-family</option><option>Condo</option><option>Townhome</option><option>2 to 4 units</option><option>Manufactured</option></select></div>
+   </div>
+   <div class="two">
+    <div class="fld"><label for="a_val" id="l_val">Purchase price <span class="req">*</span></label><input id="a_val" name="value" inputmode="numeric" required></div>
+    <div class="fld"><label for="a_dp" id="l_dp">Down payment</label><input id="a_dp" name="downOrBalance" inputmode="numeric"></div>
+   </div>
+  </fieldset>
+  <fieldset><legend>About you</legend>
+   <div class="two">
+    <div class="fld"><label for="a_fn">First name <span class="req">*</span></label><input id="a_fn" name="firstName" autocomplete="given-name" required></div>
+    <div class="fld"><label for="a_ln">Last name <span class="req">*</span></label><input id="a_ln" name="lastName" autocomplete="family-name" required></div>
+   </div>
+   <div class="two">
+    <div class="fld"><label for="a_em">Email <span class="req">*</span></label><input id="a_em" name="email" type="email" autocomplete="email" required></div>
+    <div class="fld"><label for="a_ph">Mobile phone <span class="req">*</span></label><input id="a_ph" name="phone" type="tel" autocomplete="tel" required></div>
+   </div>
+   <div class="two">
+    <div class="fld"><label for="a_contact">Best way to reach you</label><select id="a_contact" name="contactPref"><option>Phone call</option><option>Text</option><option>Email</option></select></div>
+    <div class="fld"><label for="a_credit">Credit score, your best guess</label><select id="a_credit" name="creditRange"><option>760 or higher</option><option>720 to 759</option><option>680 to 719</option><option>640 to 679</option><option>Below 640</option><option>Not sure</option></select></div>
+   </div>
+   <div class="chips" style="margin-bottom:14px">
+    <label><input type="checkbox" name="firstTimeBuyer"> First-time buyer</label>
+    <label><input type="checkbox" name="military"> Military or veteran</label>
+    <label><input type="checkbox" name="coBorrower"> Applying with someone</label>
+   </div>
+  </fieldset>
+  <fieldset><legend>Income and savings</legend>
+   <div class="two">
+    <div class="fld"><label for="a_emp">Employment</label><select id="a_emp" name="employment"><option>Salaried or hourly (W-2)</option><option>Self-employed</option><option>Retired</option><option>Other</option></select></div>
+    <div class="fld"><label for="a_yrs">Years in this line of work</label><input id="a_yrs" name="yearsInLine" inputmode="decimal"></div>
+   </div>
+   <div class="two">
+    <div class="fld"><label for="a_inc">Household income per year <span class="req">*</span></label><input id="a_inc" name="annualIncome" inputmode="numeric" required></div>
+    <div class="fld"><label for="a_assets">Savings available for closing</label><input id="a_assets" name="assets" inputmode="numeric"></div>
+   </div>
+   <div class="fld"><label for="a_notes">Anything else Ryan should know</label><textarea id="a_notes" name="notes"></textarea></div>
+  </fieldset>
+  <label class="check" id="a_bizrow" hidden style="margin-bottom:14px"><input type="checkbox" id="a_bizok" name="businessPurposeConfirmed"> <span>I confirm this loan is for business purposes on an investment property that I will not live in. <span class="req">*</span></span></label>
+  <label class="check"><input type="checkbox" id="a_ok" name="consent" required> <span>I agree to be contacted by phone, text or email about my inquiry. Message and data rates may apply. This is not a credit application and does not authorize a credit check. <span class="req">*</span></span></label>
+  <input type="text" id="a_hp" name="website_hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
+  <p class="msg" id="a_msg" role="alert"></p>
+  <p style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn" type="submit">Send application</button><button class="btn ghost" type="button" id="a_clear">Clear form</button></p>
+ </form>
+ <div id="a_done" hidden>
+  <div class="note"><b>Received. Thank you.</b> Ryan will reach out within one business day.<br><span class="mut" id="a_prevnote">In this preview nothing is sent. On the live site this goes straight to r.tom@corvalending.com, and later to the CRM.</span></div>
+  <h3 style="margin-top:22px">What gets sent</h3>
+  <p class="mut small">One structured record. Email today; the same record goes to a CRM or point-of-sale system later without changing the form.</p>
+  <p><button class="btn ghost" type="button" id="a_copy">Copy record</button> <button class="btn ghost" type="button" id="a_again">Back to form</button></p>
+  <pre id="a_json"></pre>
+ </div>
+</div></section>
+</main>
+
+<footer class="band"><div class="wrap">
+ <div class="cols">
+  <div><b style="font:700 18px 'Space Grotesk',sans-serif;color:#fff">Astro Lending</b><br>Ryan Mehlert Tom, Mortgage Loan Originator, NMLS #2606920<br><a href="mailto:r.tom@corvalending.com">r.tom@corvalending.com</a><br><a href="#apply">Apply online</a></div>
+  <div><b style="color:#fff">Corva Lending, NMLS #941606</b><br>15650 Devonshire St #202<br>Granada Hills, CA 91344</div>
+  <div class="eho"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><path d="M22 4 3 17h4v23h30V17h4z" fill="none" stroke="#fff" stroke-width="3"/><rect x="13" y="22" width="18" height="3" fill="#fff"/><rect x="13" y="29" width="18" height="3" fill="#fff"/></svg><span>Equal Housing Opportunity</span></div>
+ </div>
+ <p class="small" style="margin-top:20px;max-width:none">Corva Lending, NMLS #941606, 15650 Devonshire St #202, Granada Hills, CA 91344. Equal Housing Opportunity. Licensed in California by the Department of Financial Protection and Innovation under the California Financing Law, License #60DBO-84942. Outside California, Corva Lending makes business-purpose loans on investment property only. Corva Lending does not provide legal, tax, or financial advice and is not affiliated with any government agency. This is not an offer to extend credit or a commitment to lend. Programs, rates, terms, and conditions are subject to change without notice. Other restrictions may apply. All approvals are subject to underwriting guidelines and minimum credit requirements. For current licensing information, visit <a href="https://www.nmlsconsumeraccess.org">www.nmlsconsumeraccess.org</a>.</p>
+ <p class="small" style="max-width:none;opacity:.8">Rates and payments shown on this site are samples for illustration.</p>
+</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const num=v=>{const n=parseFloat(String(v).replace(/[^0-9.\-]/g,''));return isFinite(n)?n:0};
+const usd=(x,d=0)=>(x<0?'-':'')+'$'+Math.abs(x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct=(x,d=3)=>x.toFixed(d)+'%';
+const pmt=(P,rate,yrs)=>{const r=rate/1200,n=yrs*12;return r===0?P/n:P*r/(1-(1+r)**-n)};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const commas=el=>{const v=num(el.value);if(el.value.trim()!=='')el.value=Math.round(v).toLocaleString('en-US')};
+
+/* ---------- states (48: all but Hawaii and New York) ---------- */
+const ALL={AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',CT:'Connecticut',DE:'Delaware',FL:'Florida',GA:'Georgia',HI:'Hawaii',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',KS:'Kansas',KY:'Kentucky',LA:'Louisiana',ME:'Maine',MD:'Maryland',MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',MS:'Mississippi',MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',NJ:'New Jersey',NM:'New Mexico',NY:'New York',NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',RI:'Rhode Island',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',WA:'Washington',WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming'};
+const EXCLUDED=['HI','NY'];
+const SERVED=Object.keys(ALL).filter(k=>!EXCLUDED.includes(k));
+$('stateGrid').innerHTML=Object.keys(ALL).map(k=>`<span class="${k==='CA'?'ca':EXCLUDED.includes(k)?'no':'inv'}" title="${ALL[k]}${k==='CA'?': all loan types':EXCLUDED.includes(k)?': not served':': investment property only'}">${k}</span>`).join('');
+$('a_state').innerHTML='<option value="">Choose a state</option>'+['CA',...SERVED.filter(k=>k!=='CA').sort((a,b)=>ALL[a].localeCompare(ALL[b]))].map(k=>`<option value="${k}">${ALL[k]}</option>`).join('');
+
+/* stars in the hero scene */
+{let s=11,g='';const rnd=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<120;i++){const x=rnd()*1200,y=rnd()*240,r=.5+rnd()*1.4;g+=`<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${r.toFixed(1)}" fill="#fff" opacity="${(.35+rnd()*.6).toFixed(2)}"/>`}$('stars').innerHTML=g}
+
+/* ---------- shared loan inputs ---------- */
+const P=['p_price','p_downpct','p_down','p_rate','p_term','p_tax','p_ins','p_hoa','p_pmi'];
+const saved=store.get('calc');if(saved)P.forEach(k=>{if(saved[k]!=null)$(k).value=saved[k]});
+const loan=()=>{const price=num($('p_price').value),down=num($('p_down').value),L=Math.max(price-down,0),rate=num($('p_rate').value),yrs=num($('p_term').value);
+ const ltv=price?L/price*100:0,pi=pmt(L,rate,yrs),tax=price*num($('p_tax').value)/100/12,ins=num($('p_ins').value)/12,hoa=num($('p_hoa').value),mi=ltv>80?L*num($('p_pmi').value)/100/12:0;
+ return{price,down,L,rate,yrs,ltv,pi,tax,ins,hoa,mi,total:pi+tax+ins+hoa+mi}};
+const schedule=(L,rate,yrs)=>{const r=rate/1200,m=pmt(L,rate,yrs);let b=L,rows=[];for(let i=1;i<=yrs*12;i++){const int=b*r,pr=Math.min(m-int,b);b-=pr;rows.push({i,int,pr,b:Math.max(b,0)})}return rows};
+
+function drawPay(){
+ const d=loan();
+ $('p_total').textContent=usd(d.total);
+ const parts=[['Principal & interest',d.pi],['Property tax',d.tax],['Home insurance',d.ins],['HOA dues',d.hoa],['Mortgage insurance',d.mi]].filter(p=>p[1]>0);
+ const mx=Math.max(...parts.map(p=>p[1]),1);
+ $('p_parts').innerHTML=parts.map(p=>`<div class="prow"><span>${p[0]}</span><i style="width:${(p[1]/mx*100).toFixed(1)}%"></i><span>${usd(p[1])}</span></div>`).join('');
+ const sch=schedule(d.L,d.rate,d.yrs),totInt=sch.reduce((a,r)=>a+r.int,0);
+ const now=new Date(),off=new Date(now.getFullYear(),now.getMonth()+d.yrs*12,1);
+ $('p_k').innerHTML=[[usd(d.L),'Loan amount'],[d.ltv.toFixed(1)+'%','Loan-to-value'],[usd(totInt),'Total interest'],[off.toLocaleDateString('en-US',{month:'short',year:'numeric'}),'Payoff date']].map(k=>`<div><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
+ const s=$('p_svg'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+ const ml=W<520?44:64,mr=16,mt=16,mb=28,iw=W-ml-mr,ih=H-mt-mb,n=sch.length;let ci=0;
+ const ys=[d.L],cs=[0];sch.forEach(r=>{ci+=r.int;ys.push(r.b);cs.push(ci)});
+ const top=Math.max(d.L,ci)*1.05||1,x=i=>ml+i/n*iw,y=v=>mt+ih-v/top*ih;
+ const area=ys.map((v,i)=>`${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+ const line=cs.map((v,i)=>`${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+ const ticks=[0,.25,.5,.75,1].map(f=>top*f/1.05);
+ let g=ticks.map(v=>`<line x1="${ml}" x2="${W-mr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${ml-6}" y="${y(v)+4}" text-anchor="end">${'$'+Math.round(v/1000)+'k'}</text>`).join('');
+ for(let yr=0;yr<=d.yrs;yr+=W<520?10:5)g+=`<text x="${x(yr*12)}" y="${H-8}" text-anchor="middle">${yr===0?'Today':'Yr '+yr}</text>`;
+ g+=`<polygon points="${ml},${y(0)} ${area} ${x(n)},${y(0)}" fill="color-mix(in srgb,var(--pac) 22%,transparent)" stroke="var(--pac)" stroke-width="2"/>`;
+ g+=`<polyline points="${line}" fill="none" stroke="var(--pop)" stroke-width="3"/>`;
+ const mid=Math.round(n*.62);g+=`<text x="${x(mid)}" y="${y(ys[mid])-10}" style="fill:var(--pac);font-weight:600">Balance</text><text x="${x(n)-4}" y="${y(ci)-10}" text-anchor="end" style="fill:var(--pop);font-weight:600">Interest paid ${usd(ci)}</text>`;
+ s.innerHTML=g;
+}
+const payRO=new ResizeObserver(drawPay);payRO.observe($('p_fig'));
+P.forEach(k=>$(k).addEventListener('input',e=>{
+ const price=num($('p_price').value);
+ if(k==='p_downpct')$('p_down').value=Math.round(price*num($('p_downpct').value)/100).toLocaleString('en-US');
+ if(k==='p_down'||k==='p_price'){if(k==='p_price')$('p_down').value=Math.round(price*num($('p_downpct').value)/100).toLocaleString('en-US');else $('p_downpct').value=price?(num($('p_down').value)/price*100).toFixed(1):0}
+ store.set('calc',Object.fromEntries(P.map(q=>[q,$(q).value])));drawPay();drawTerms()}));
+['p_price','p_down','p_ins','p_hoa'].forEach(k=>$(k).addEventListener('blur',()=>commas($(k))));
+
+/* ---------- buydown ---------- */
+const TYPES=[['none','None'],['1-0','1-0'],['2-1','2-1'],['3-2-1','3-2-1'],['perm','Permanent points']];
+const STEPS={'none':[],'1-0':[1],'2-1':[2,1],'3-2-1':[3,2,1]};
+let bType=store.get('bType')||'2-1';
+$('b_type').innerHTML=TYPES.map(t=>`<button type="button" data-t="${t[0]}">${t[1]}</button>`).join('');
+const bOpt=(t,L,R,Y)=>{const note=pmt(L,R,Y);
+ if(t==='perm'){const pts=num($('b_pts').value),nr=Math.max(R-pts*num($('b_per').value),0),np=pmt(L,nr,Y),cost=L*pts/100,save=note-np;return{yrs:[{rate:nr,p:np}],cost,save1:save,be:save>0?Math.ceil(cost/save):null,note,perm:true,nr}}
+ const yrs=(STEPS[t]||[]).map(s=>{const r=Math.max(R-s,0),p=pmt(L,r,Y);return{rate:r,p}});
+ const cost=yrs.reduce((a,y)=>a+(note-y.p)*12,0);return{yrs,cost,save1:yrs.length?note-yrs[0].p:0,note}};
+function drawBuy(){
+ [...$('b_type').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===bType));
+ $('b_perm').style.display=bType==='perm'?'':'none';
+ const L=num($('b_amt').value),R=num($('b_rate').value),Y=num($('b_term').value),o=bOpt(bType,L,R,Y);
+ const first=o.yrs.length?o.yrs[0]:{rate:R,p:o.note};
+ $('b_headl').textContent=o.perm?'Payment at the bought-down rate':'Year one payment';
+ $('b_big').textContent=usd(first.p);
+ $('b_sub').textContent=o.perm?`${pct(o.nr)} for the life of the loan, down from ${pct(R)}`:o.yrs.length?`at ${pct(first.rate)}, rising to ${usd(o.note)} at ${pct(R)} in year ${o.yrs.length+1}`:`at the note rate of ${pct(R)}`;
+ const rows=o.perm?[{lab:'Before',p:o.note,r:R},{lab:'After',p:first.p,r:o.nr}]:[...o.yrs.map((y,i)=>({lab:'Year '+(i+1),p:y.p,r:y.rate})),{lab:o.yrs.length?'Year '+(o.yrs.length+1)+'+':'All years',p:o.note,r:R}];
+ $('b_bars').innerHTML=rows.map(r=>{const w=r.p/o.note*100;return`<div class="bd ${!o.perm&&r.p<o.note?'sub':''}" style="--p:${w.toFixed(1)}%"><span>${r.lab}</span><i style="width:100%" title="${pct(r.r)}"></i><span>${usd(r.p)}</span></div>`}).join('');
+ if(o.perm)$('b_bars').querySelectorAll('.bd i').forEach((el,i)=>el.style.width=(rows[i].p/o.note*100).toFixed(1)+'%');
+ $('b_k').innerHTML=(o.perm?[[usd(o.cost),'Cost of points'],[usd(o.save1),'Saved each month'],[o.be?Math.floor(o.be/12)+' yr '+o.be%12+' mo':'n/a','Break-even'],[usd(o.save1*Y*12-o.cost),'Net over full term']]:[[usd(o.cost),'Buydown cost (escrowed)'],[usd(o.save1),'Year one savings / mo'],[pct(R),'Note rate you qualify at'],[o.yrs.length+' yr','Length of subsidy']]).map(k=>`<div><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
+ const all=TYPES.map(t=>[t[1],bOpt(t[0],L,R,Y)]);
+ $('b_tbl').innerHTML=`<thead><tr><th>Option</th><th>Year 1 rate</th><th>Year 1 payment</th><th>Long-run payment</th><th>Upfront cost</th></tr></thead><tbody>`+all.map(([n,x])=>`<tr><td>${n}</td><td class="num">${pct(x.yrs.length?x.yrs[0].rate:R)}</td><td class="num">${usd(x.yrs.length?x.yrs[0].p:x.note)}</td><td class="num">${usd(x.perm?x.yrs[0].p:x.note)}</td><td class="num">${usd(x.cost)}</td></tr>`).join('')+'</tbody>';
+ store.set('bType',bType);
+}
+$('b_type').addEventListener('click',e=>{const b=e.target.closest('button');if(b){bType=b.dataset.t;drawBuy()}});
+['b_amt','b_rate','b_term','b_pts','b_per'].forEach(k=>$(k).addEventListener('input',drawBuy));
+$('b_amt').addEventListener('blur',()=>commas($('b_amt')));
+
+/* ---------- rate sheet (sample) ---------- */
+const FEES=1495;
+const RATES=[
+ {p:'Conventional 30-year fixed',r:6.250,pt:.375,y:30},
+ {p:'Conventional 20-year fixed',r:6.000,pt:.250,y:20},
+ {p:'Conventional 15-year fixed',r:5.500,pt:.250,y:15},
+ {p:'FHA 30-year fixed',r:5.875,pt:.500,y:30},
+ {p:'VA 30-year fixed',r:5.750,pt:.250,y:30},
+ {p:'Jumbo 30-year fixed',r:6.375,pt:.125,y:30},
+ {p:'7/6 ARM, conventional',r:5.875,pt:0,y:30,arm:1},
+ {p:'DSCR investor 30-year',r:7.250,pt:1.000,y:30}];
+const LADDER=[[5.625,2.125],[5.750,1.625],[5.875,1.250],[6.000,.875],[6.125,.500],[6.250,.375],[6.375,0],[6.500,-.375],[6.625,-.750],[6.750,-1.125],[6.875,-1.375]];
+const apr=(L,r,y,pts)=>{const m=pmt(L,r,y),net=L-L*pts/100-FEES;let lo=0,hi=30;for(let i=0;i<60;i++){const mid=(lo+hi)/2;pmt(net,mid,y)>m?hi=mid:lo=mid}return(lo+hi)/2};
+const fmtPts=v=>v>0?v.toFixed(3):v<0?'('+Math.abs(v).toFixed(3)+')':'0.000';
+function drawRates(){
+ const L=num($('r_amt').value)||500000;
+ $('r_tbl').innerHTML=`<thead><tr><th>Program</th><th class="num">Rate</th><th class="num">Points</th><th class="num">APR</th><th class="num">P&amp;I</th></tr></thead><tbody>`+RATES.map(x=>`<tr><td>${x.p}${x.arm?'<br><span class="mut small">Fixed 7 years, then adjusts every 6 months</span>':''}</td><td class="num">${pct(x.r)}</td><td class="num">${fmtPts(x.pt)}</td><td class="num">${pct(apr(L,x.r,x.y,x.pt))}</td><td class="num">${usd(pmt(L,x.r,x.y))}</td></tr>`).join('')+'</tbody>';
+ const mx=Math.max(...LADDER.map(l=>Math.abs(l[1])));
+ $('r_lad').innerHTML=`<div class="mut small">Rate</div><div class="mut small" style="text-align:right;padding-right:8px">Credit</div><div class="mut small" style="padding-left:8px">Cost</div><div class="mut small v">Amount</div>`+LADDER.map(([r,pt])=>{const w=(Math.abs(pt)/mx*100).toFixed(1),par=pt===0?' par':'';return`<div class="${par}">${pct(r)}</div><div class="l">${pt<0?`<i style="width:${w}%"></i>`:''}</div><div class="r">${pt>0?`<i style="width:${w}%"></i>`:''}</div><div class="v${par}">${pt===0?'Par':(pt>0?'':'+')+usd(Math.abs(L*pt/100))}</div>`}).join('');
+ const c=RATES[0];$('hRate').textContent=pct(c.r);$('hApr').textContent=`APR ${pct(apr(L,c.r,c.y,c.pt),2)} · ${c.pt.toFixed(3)} points`;
+}
+$('r_amt').addEventListener('input',drawRates);$('r_amt').addEventListener('blur',()=>commas($('r_amt')));
+$('r_date').textContent=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+
+/* ---------- payment terms for a home ---------- */
+['t_addr','t_type','t_cc','t_pre'].forEach(k=>{const v=store.get('terms')?.[k];if(v!=null)$(k).value=v;$(k).addEventListener('input',()=>{store.set('terms',Object.fromEntries(['t_addr','t_type','t_cc','t_pre'].map(q=>[q,$(q).value])));drawTerms()})});
+function drawTerms(){
+ const d=loan(),sch=schedule(d.L,d.rate,d.yrs),type=$('t_type').value;
+ $('t_title').textContent=$('t_addr').value.trim()||'Your home';
+ $('t_sub').textContent=`${type} ${d.yrs}-year fixed · ${usd(d.price)} purchase · ${d.ltv.toFixed(1)}% loan-to-value`;
+ const dl=(id,rows)=>$(id).innerHTML=rows.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
+ dl('t_terms',[['Loan amount',usd(d.L)],['Interest rate',pct(d.rate)],['Monthly principal & interest',usd(d.pi,2)],['Can the payment increase?','No, fixed rate'],['Prepayment penalty','No'],['Balloon payment','No']]);
+ let miEnd=0;if(d.mi>0){const t=sch.findIndex(r=>r.b<=d.price*.78);miEnd=t<0?d.yrs*12:t+1}
+ const esc_=d.tax+d.ins,band=(a,b,mi)=>`<tr><td>Years ${a}–${b}</td><td class="num">${usd(d.pi)}</td><td class="num">${mi?usd(d.mi):'—'}</td><td class="num">${usd(esc_)}</td><td class="num">${usd(d.hoa)}</td><td class="num"><b>${usd(d.pi+esc_+d.hoa+(mi?d.mi:0))}</b></td></tr>`;
+ const miY=Math.ceil(miEnd/12);
+ $('t_proj').innerHTML=`<thead><tr><th>Period</th><th class="num">P&amp;I</th><th class="num">Mort. ins.</th><th class="num">Tax + ins.</th><th class="num">HOA</th><th class="num">Total</th></tr></thead><tbody>`+(d.mi>0&&miY<d.yrs?band(1,miY,1)+band(miY+1,d.yrs,0):band(1,d.yrs,d.mi>0))+'</tbody>';
+ const cc=d.L*num($('t_cc').value)/100,pre=num($('t_pre').value);
+ dl('t_cash',[['Down payment',usd(d.down)],['Estimated closing costs',usd(cc)],['Prepaids and initial escrow',usd(pre)],['Estimated cash to close',`<b>${usd(d.down+cc+pre)}</b>`]]);
+ const f5=sch.slice(0,60),paid5=f5.reduce((a,r)=>a+r.int+r.pr,0)+d.mi*Math.min(60,miEnd),prin5=f5.reduce((a,r)=>a+r.pr,0),totInt=sch.reduce((a,r)=>a+r.int,0);
+ dl('t_cmp',[['Total paid in first 5 years',usd(paid5)],['Principal paid off in 5 years',usd(prin5)],['Total interest percentage (TIP)',(totInt/d.L*100).toFixed(2)+'%'],['Mortgage insurance ends',d.mi>0?`About month ${miEnd} (78% LTV)`:'None']]);
+ let rows='',cumI=0;const y0=new Date().getFullYear();
+ for(let y=0;y<d.yrs;y++){const s=sch.slice(y*12,y*12+12),i=s.reduce((a,r)=>a+r.int,0),p=s.reduce((a,r)=>a+r.pr,0);cumI+=i;rows+=`<tr><td>Year ${y+1} <span class="mut small">(${y0+y})</span></td><td class="num">${usd(p)}</td><td class="num">${usd(i)}</td><td class="num">${usd(cumI)}</td><td class="num">${usd(s[s.length-1].b)}</td><td class="num">${d.price?((1-s[s.length-1].b/d.price)*100).toFixed(1)+'%':''}</td></tr>`}
+ $('t_amort').innerHTML=`<thead><tr><th>Year</th><th class="num">Principal</th><th class="num">Interest</th><th class="num">Total interest</th><th class="num">Ending balance</th><th class="num">Equity</th></tr></thead><tbody>${rows}</tbody>`;
+}
+
+/* ---------- application ---------- */
+const af=$('af'),AKEY='appDraft';
+const purpose=()=>af.querySelector('input[name=purpose]:checked').value;
+const syncState=()=>{const st=$('a_state').value,out=!!st&&st!=='CA';$('a_biz').hidden=!out;$('a_bizrow').hidden=!out;$('a_bizok').required=out;
+ for(const o of $('a_use').options)o.disabled=out&&o.value!=='Investment property';if(out)$('a_use').value='Investment property';
+ for(const o of $('a_prog').options)o.disabled=out&&!['Not sure yet','DSCR (investor)'].includes(o.value);if(out&&$('a_prog').selectedOptions[0].disabled)$('a_prog').value='DSCR (investor)'};
+const syncPurpose=()=>{const buy=purpose()==='Purchase';$('l_val').innerHTML=(buy?'Purchase price':'Estimated home value')+' <span class="req">*</span>';$('l_dp').textContent=buy?'Down payment':'Current loan balance'};
+const draft=store.get(AKEY);
+if(draft)for(const el of af.elements){if(!el.name||!(el.name in draft))continue;if(el.type==='radio')el.checked=el.value===draft[el.name];else if(el.type==='checkbox')el.checked=!!draft[el.name];else el.value=draft[el.name]}
+syncPurpose();syncState();
+const readForm=()=>{const o={};for(const el of af.elements){if(!el.name)continue;if(el.type==='radio'){if(el.checked)o[el.name]=el.value}else if(el.type==='checkbox')o[el.name]=el.checked;else o[el.name]=el.value.trim()}return o};
+af.addEventListener('input',e=>{if(e.target.name==='purpose')syncPurpose();if(e.target.name==='state')syncState();e.target.classList.remove('bad');store.set(AKEY,readForm())});
+['a_val','a_dp','a_inc','a_assets'].forEach(k=>$(k).addEventListener('blur',()=>commas($(k))));
+
+/* The record every destination receives. Email today; CRM or POS later. */
+const toRecord=f=>({schema:'lead.v1',source:'website',submittedAt:new Date().toISOString(),
+ borrower:{firstName:f.firstName,lastName:f.lastName,email:f.email,phone:f.phone,contactPreference:f.contactPref,creditRange:f.creditRange,firstTimeBuyer:f.firstTimeBuyer,militaryOrVeteran:f.military,hasCoBorrower:f.coBorrower},
+ loan:{purpose:f.purpose,program:f.program,timeline:f.timeline,businessPurpose:f.state!=='CA',businessPurposeConfirmed:f.state!=='CA'?f.businessPurposeConfirmed:null},
+ property:{state:f.state,zip:f.zip,address:f.address,occupancy:f.occupancy,type:f.propertyType,value:num(f.value),[f.purpose==='Purchase'?'downPayment':'currentBalance']:num(f.downOrBalance)},
+ finances:{employment:f.employment,yearsInLine:num(f.yearsInLine),annualIncome:num(f.annualIncome),assets:num(f.assets)},
+ notes:f.notes,consent:{contact:f.consent,text:'Agreed to be contacted by phone, text or email. Not a credit application.'}});
+
+/* Delivery adapter: the only piece that changes when moving from email to a CRM or POS. */
+const LIVE=true; // set to true in the hosted copy (public/site.html)
+async function deliver(record){
+ // POST to /api/apply, which emails the application and (later) forwards it to the CRM/POS.
+ if(!LIVE)return {ok:true,preview:true};
+ try{const r=await fetch('/api/apply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...record,website:$('a_hp').value})});return {ok:r.ok}}catch(e){return {ok:false}}
+}
+
+af.addEventListener('submit',async e=>{
+ e.preventDefault();const f=readForm(),bad=[];
+ for(const el of af.querySelectorAll('[required]')){const empty=el.type==='checkbox'?!el.checked:!el.value.trim();if(empty)bad.push(el)}
+ if(f.email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email))bad.push($('a_em'));
+ if(f.phone&&f.phone.replace(/\D/g,'').length<10)bad.push($('a_ph'));
+ if(f.state&&EXCLUDED.includes(f.state))bad.push($('a_state'));
+ if(f.state&&f.state!=='CA'&&f.occupancy!=='Investment property')bad.push($('a_use'));
+ bad.forEach(el=>el.classList.add('bad'));
+ if(bad.length){$('a_msg').textContent='Please check the highlighted fields.';bad[0].focus();return}
+ $('a_msg').textContent='Sending…';const rec=toRecord(f);const res=await deliver(rec);
+ if(!res.ok){$('a_msg').textContent='Something went wrong sending your application. Please try again, or email r.tom@corvalending.com.';return}
+ $('a_msg').textContent='';if(LIVE){$('a_prevnote').hidden=true;store.set(AKEY,null);document.querySelectorAll('#a_done > :not(.note)').forEach(e=>e.hidden=true)}
+ $('a_json').textContent=JSON.stringify(rec,null,2);af.hidden=true;$('a_done').hidden=false;window.scrollTo(0,0);
+});
+$('a_clear').addEventListener('click',()=>{af.reset();store.set(AKEY,null);syncPurpose();syncState()});
+$('a_again').addEventListener('click',()=>{af.hidden=false;$('a_done').hidden=true});
+$('a_copy').addEventListener('click',async e=>{try{await navigator.clipboard.writeText($('a_json').textContent);e.target.textContent='Copied'}catch(err){e.target.textContent='Select the text below to copy'}});
+
+/* ---------- routing ---------- */
+const VIEWS=['home','payment','buydown','rates','terms','apply'];
+function route(){const h=location.hash.slice(1),v=VIEWS.includes(h)?h:'home';
+ VIEWS.forEach(x=>$('v-'+x).classList.toggle('on',x===v));
+ document.querySelectorAll('#nav a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ if(v==='payment')drawPay();window.scrollTo(0,0)}
+window.addEventListener('hashchange',route);
+drawBuy();drawRates();drawTerms();route();drawPay();
+}
+</script>
+</body>
+</html>
