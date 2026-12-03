@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { requireUser, isEmail, normEmail, type User } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { portalLink, sendEmail } from "@/lib/email";
+import { esc, portalLink, sendEmail } from "@/lib/email";
 import { FormError, date, num, oneOf, text } from "@/lib/form";
 import { CONDITION_CATEGORIES, DEFAULT_MILESTONES, audit, roleOn } from "@/lib/loans";
 
@@ -32,8 +32,8 @@ async function invite(email: string, kind: "client" | "agent") {
   await sendEmail(email, "Your Astro Lending loan portal", [
     kind === "client"
       ? "Your loan officer has set up a secure portal where you can follow your loan: its milestones, your loan terms, and any underwriting conditions."
-      : "You've been added to a loan in the Astro Lending agent portal.",
-    `Sign in with this email address at ${portalLink()}. We'll email you a one-time code; there is no password to remember.`,
+      : "You&#39;ve been added to a loan in the Astro Lending agent portal.",
+    `Sign in with this email address at ${portalLink()}. We&#39;ll email you a one-time code; there is no password to remember.`,
   ]);
 }
 
@@ -135,7 +135,7 @@ export async function saveMilestone(fd: FormData) {
       const clients = await sql`select email from loan_members where loan_id = ${loanId} and role = 'client'`;
       for (const c of clients)
         await sendEmail(c.email, `Loan update: ${label} ${status === "done" ? "complete" : "in progress"}`, [
-          `Your loan has an update: <b>${label.replace(/[<>&"]/g, "")}</b> is now ${status === "done" ? "complete" : "in progress"}.`,
+          `Your loan has an update: <b>${esc(label)}</b> is now ${status === "done" ? "complete" : "in progress"}.`,
           `See the details in your portal: ${portalLink()}`,
         ]);
     }
