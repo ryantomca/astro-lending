@@ -1,0 +1,238 @@
+"use server";
+// Every change made from the portal goes through these actions. Each one checks, on the server,
+// that the signed-in person is an agent on that loan before it changes anything.
+import { randomUUID } from "node:crypto";
+import { redirect } from "next/navigation";
+import { requireUser, isEmail, normEmail, type User } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { portalLink, sendEmail } from "@/lib/email";
+import { FormError, date, num, oneOf, text } from "@/lib/form";
+import { CONDITION_CATEGORIES, DEFAULT_MILESTONES, audit, roleOn } from "@/lib/loans";
+
+const page = (id: string) => `/portal/loan/${id}`;
+
+async function asAgent(fd: FormData): Promise<{ user: User; loanId: string }> {
+  const user = await requireUser();
+  const loanId = String(fd.get("loanId") ?? "");
+  if ((await roleOn(user, loanId)) !== "agent") redirect("/portal");
+  return { user, loanId };
+}
+
+/** Runs a change; sends the person back to the loan page, with an error message if the input was refused. */
+async function change(fd: FormData, fn: (user: User, loanId: string) => Promise<void>) {
+  const { user, loanId } = await asAgent(fd);
+  let err = "";
+  try { await fn(user, loanId); } catch (e) {
+    if (e instanceof FormError) err = e.message; else throw e;
+  }
+  redirect(page(loanId) + (err ? `?e=${err}` : "") + `#${String(fd.get("section") ?? "") || "top"}`);
+}
+
+async function invite(email: string, kind: "client" | "agent") {
+  await sendEmail(email, "Your Astro Lending loan portal", [
+    kind === "client"
+      ? "Your loan officer has set up a secure portal where you can follow your loan: its milestones, your loan terms, and any underwriting conditions."
+      : "You've been added to a loan in the Astro Lending agent portal.",
+    `Sign in with this email address at ${portalLink()}. We'll email you a one-time code; there is no password to remember.`,
+  ]);
+}
+
+export async function createLoan(fd: FormData) {
+  const user = await requireUser();
+  if (!user.canCreateLoans) redirect("/portal");
+  let id = "";
+  try {
+    const borrower = text(fd, "borrower_name", 120, true);
+    const clientEmail = normEmail(fd.get("client_email"));
+    if (clientEmail && !isEmail(clientEmail)) throw new FormError("email");
+    const address = text(fd, "property_address", 200);
+    const program = text(fd, "loan_program", 80);
+    const purpose = oneOf(fd, "loan_purpose", ["Purchase", "Refinance", "Cash-out refinance", "HELOC"] as const, "Purchase");
+    id = randomUUID();
+    const sql = await db();
+    await sql.transaction([
+      sql`insert into loans (id, borrower_name, property_address, loan_program, loan_purpose, created_by)
+          values (${id}, ${borrower}, ${address}, ${program}, ${purpose}, ${user.email})`,
+      sql`insert into loan_members (loan_id, email, role) values (${id}, ${user.email}, 'agent')`,
+      ...(clientEmail && clientEmail !== user.email
+        ? [sql`insert into loan_members (loan_id, email, name, role) values (${id}, ${clientEmail}, ${borrower}, 'client')`]
+        : []),
+      ...DEFAULT_MILESTONES.map((label, i) =>
+        sql`insert into milestones (id, loan_id, position, label, status) values (${randomUUID()}, ${id}, ${i}, ${label}, ${i === 0 ? "current" : "todo"})`),
+    ]);
+    await audit(id, user.email, "Created loan");
+    if (clientEmail && fd.get("send_invite") === "on") await invite(clientEmail, "client");
+  } catch (e) {
+    if (e instanceof FormError) redirect(`/portal/new?e=${e.message}`);
+    throw e;
+  }
+  redirect(page(id));
+}
+
+export async function updateTerms(fd: FormData) {
+  await change(fd, async (user, loanId) => {
+    const v = {
+      borrower_name: text(fd, "borrower_name", 120, true),
+      property_address: text(fd, "property_address", 200),
+      loan_program: text(fd, "loan_program", 80),
+      loan_purpose: text(fd, "loan_purpose", 40),
+      purchase_price: num(fd, "purchase_price"),
+      loan_amount: num(fd, "loan_amount"),
+      interest_rate: num(fd, "interest_rate", 30),
+      apr: num(fd, "apr", 30),
+      term_months: num(fd, "term_months", 600),
+      points: num(fd, "points", 10),
+      est_escrow: num(fd, "est_escrow", 1e6),
+      cash_to_close: num(fd, "cash_to_close"),
+      rate_lock_expires: date(fd, "rate_lock_expires"),
+      est_closing: date(fd, "est_closing"),
+      notes: text(fd, "notes", 2000),
+      preapproval_max: num(fd, "preapproval_max"),
+      preapproval_down_pct: num(fd, "preapproval_down_pct", 100),
+      preapproval_expires: date(fd, "preapproval_expires"),
+      preapproval_terms: text(fd, "preapproval_terms", 1000),
+    };
+    const sql = await db();
+    await sql`update loans set borrower_name = ${v.borrower_name}, property_address = ${v.property_address},
+      loan_program = ${v.loan_program}, loan_purpose = ${v.loan_purpose}, purchase_price = ${v.purchase_price},
+      loan_amount = ${v.loan_amount}, interest_rate = ${v.interest_rate}, apr = ${v.apr},
+      term_months = ${v.term_months == null ? null : Math.round(v.term_months)}, points = ${v.points},
+      est_escrow = ${v.est_escrow}, cash_to_close = ${v.cash_to_close}, rate_lock_expires = ${v.rate_lock_expires},
+      est_closing = ${v.est_closing}, notes = ${v.notes}, preapproval_max = ${v.preapproval_max},
+      preapproval_down_pct = ${v.preapproval_down_pct}, preapproval_expires = ${v.preapproval_expires},
+      preapproval_terms = ${v.preapproval_terms}, updated_at = now() where id = ${loanId}`;
+    await audit(loanId, user.email, "Updated loan terms");
+  });
+}
+
+export async function setArchived(fd: FormData) {
+  await change(fd, async (user, loanId) => {
+    const archived = fd.get("archived") === "1";
+    const sql = await db();
+    await sql`update loans set archived = ${archived}, updated_at = now() where id = ${loanId}`;
+    await audit(loanId, user.email, archived ? "Archived loan" : "Restored loan");
+  });
+}
+
+// ---- Milestones ----
+
+export async function saveMilestone(fd: FormData) {
+  await change(fd, async (user, loanId) => {
+    const id = String(fd.get("id"));
+    const label = text(fd, "label", 80, true);
+    const status = oneOf(fd, "status", ["todo", "current", "done"] as const, "todo");
+    let doneOn = date(fd, "done_on");
+    const note = text(fd, "note", 500);
+    const sql = await db();
+    const [before] = await sql`select status from milestones where id = ${id} and loan_id = ${loanId}`;
+    if (!before) return;
+    if (status === "done" && !doneOn) doneOn = new Date().toISOString().slice(0, 10);
+    await sql`update milestones set label = ${label}, status = ${status}, done_on = ${status === "done" ? doneOn : null}, note = ${note}
+              where id = ${id} and loan_id = ${loanId}`;
+    await sql`update loans set updated_at = now() where id = ${loanId}`;
+    await audit(loanId, user.email, `Milestone "${label}" set to ${status === "todo" ? "not started" : status === "current" ? "in progress" : "done"}`);
+    if (fd.get("notify") === "on" && before.status !== status && status !== "todo") {
+      const clients = await sql`select email from loan_members where loan_id = ${loanId} and role = 'client'`;
+      for (const c of clients)
+        await sendEmail(c.email, `Loan update: ${label} ${status === "done" ? "complete" : "in progress"}`, [
+          `Your loan has an update: <b>${label.replace(/[<>&"]/g, "")}</b> is now ${status === "done" ? "complete" : "in progress"}.`,
+          `See the details in your portal: ${portalLink()}`,
+        ]);
+    }
+  });
+}
+
+export async function addMilestone(fd: FormData) {
+  await change(fd, async (user, loanId) => {
+    const label = text(fd, "label", 80, true);
+    const sql = await db();
+    await sql`insert into milestones (id, loan_id, position, label)
+              select ${randomUUID()}, ${loanId}, coalesce(max(position), -1) + 1, ${label} from milestones where loan_id = ${loanId}`;
+    await audit(loanId, user.email, `Added milestone "${label}"`);
+  });
+}
+
+export async function moveMilestone(fd: FormData) {
+  await change(fd, async (_user, loanId) => {
+    const id = String(fd.get("id"));
+    const dir = fd.get("dir") === "up" ? -1 : 1;
+    const sql = await db();
+    const rows = await sql`select id, position from milestones where loan_id = ${loanId} order by position`;
+    const i = rows.findIndex((r) => r.id === id);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= rows.length) return;
+    await sql.transaction([
+      sql`update milestones set position = ${rows[j].position} where id = ${rows[i].id} and loan_id = ${loanId}`,
+      sql`update milestones set position = ${rows[i].position} where id = ${rows[j].id} and loan_id = ${loanId}`,
+    ]);
+  });
+}
+
+export async function deleteMilestone(fd: FormData) {
+  await change(fd, async (user, loanId) => {
+    const sql = await db();
+    const rows = await sql`delete from milestones where id = ${String(fd.get("id"))} and loan_id = ${loanId} returning label`;
+    if (rows[0]) await audit(loanId, user.email, `Removed milestone "${rows[0].label}"`);
+  });
+}
+
+// ---- Underwriting conditions ----
+
+export async function addCondition(fd: FormData) {
+  await change(fd, async (user, loanId) => {
+    const description = text(fd, "description", 500, true);
+    const category = oneOf(fd, "category", CONDITION_CATEGORIES, "Prior to docs");
+    const sql = await db();
+    await sql`insert into conditions (id, loan_id, description, category) values (${randomUUID()}, ${loanId}, ${description}, ${category})`;
+    await sql`update loans set updated_at = now() where id = ${loanId}`;
+    await audit(loanId, user.email, `Added condition: ${description.slice(0, 80)}`);
+  });
+}
+
+export async function saveCondition(fd: FormData) {
+  await change(fd, async (user, loanId) => {
+    const id = String(fd.get("id"));
+    const description = text(fd, "description", 500, true);
+    const category = oneOf(fd, "category", CONDITION_CATEGORIES, "Prior to docs");
+    const status = oneOf(fd, "status", ["outstanding", "submitted", "cleared"] as const, "outstanding");
+    const note = text(fd, "note", 500);
+    const sql = await db();
+    const rows = await sql`update conditions set description = ${description}, category = ${category}, status = ${status},
+              note = ${note}, updated_at = now() where id = ${id} and loan_id = ${loanId} returning id`;
+    if (rows[0]) await audit(loanId, user.email, `Condition "${description.slice(0, 60)}" marked ${status}`);
+  });
+}
+
+export async function deleteCondition(fd: FormData) {
+  await change(fd, async (user, loanId) => {
+    const sql = await db();
+    const rows = await sql`delete from conditions where id = ${String(fd.get("id"))} and loan_id = ${loanId} returning description`;
+    if (rows[0]) await audit(loanId, user.email, `Removed condition: ${String(rows[0].description).slice(0, 80)}`);
+  });
+}
+
+// ---- People on the loan ----
+
+export async function addMember(fd: FormData) {
+  await change(fd, async (user, loanId) => {
+    const email = normEmail(fd.get("email"));
+    if (!isEmail(email)) throw new FormError("email");
+    const name = text(fd, "name", 120);
+    const role = oneOf(fd, "role", ["client", "agent"] as const, "client");
+    const sql = await db();
+    await sql`insert into loan_members (loan_id, email, name, role) values (${loanId}, ${email}, ${name}, ${role})
+              on conflict (loan_id, email) do update set name = excluded.name, role = excluded.role`;
+    await audit(loanId, user.email, `Gave ${email} ${role} access`);
+    if (fd.get("send_invite") === "on") await invite(email, role);
+  });
+}
+
+export async function removeMember(fd: FormData) {
+  await change(fd, async (user, loanId) => {
+    const email = normEmail(fd.get("email"));
+    if (email === user.email) throw new FormError("self");
+    const sql = await db();
+    const rows = await sql`delete from loan_members where loan_id = ${loanId} and email = ${email} returning role`;
+    if (rows[0]) await audit(loanId, user.email, `Removed ${email}'s access`);
+  });
+}
