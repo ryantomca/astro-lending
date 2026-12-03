@@ -13,20 +13,21 @@ export type Loan = {
   rate_lock_expires: string | null; est_closing: string | null; notes: string; archived: boolean;
   updated_at: string;
   preapproval_max: number | null; preapproval_down_pct: number | null; preapproval_expires: string | null; preapproval_terms: string;
+  summary: string; earnest_money: number | null; seller_credit: number | null;
 };
-export type Milestone = { id: string; position: number; label: string; status: "todo" | "current" | "done"; done_on: string | null; note: string };
+export type Milestone = { id: string; position: number; label: string; status: "todo" | "current" | "done"; done_on: string | null; due_on: string | null; note: string };
 export type Condition = { id: string; description: string; category: string; status: "outstanding" | "submitted" | "cleared"; note: string; updated_at: string };
 export type Member = { email: string; name: string; role: Role };
 
 export const DEFAULT_MILESTONES = ["Pre-qualification", "Pre-approval", "Offer accepted", "Conditionally approved", "Approved", "Funded"];
 export const CONDITION_CATEGORIES = ["Prior to approval", "Prior to docs", "Prior to funding", "At closing"];
 
-const NUM_COLS = ["purchase_price", "loan_amount", "interest_rate", "apr", "points", "est_escrow", "cash_to_close", "preapproval_max", "preapproval_down_pct"] as const;
+const NUM_COLS = ["purchase_price", "loan_amount", "interest_rate", "apr", "points", "est_escrow", "cash_to_close", "preapproval_max", "preapproval_down_pct", "earnest_money", "seller_credit"] as const;
 
 function shape<T extends Record<string, any>>(r: Record<string, any>): T {
   const o: Record<string, any> = { ...r };
   for (const k of NUM_COLS) if (k in o) o[k] = o[k] == null ? null : Number(o[k]);
-  for (const k of ["rate_lock_expires", "est_closing", "done_on", "preapproval_expires"]) if (o[k] instanceof Date) o[k] = o[k].toISOString().slice(0, 10);
+  for (const k of ["rate_lock_expires", "est_closing", "done_on", "due_on", "preapproval_expires"]) if (o[k] instanceof Date) o[k] = o[k].toISOString().slice(0, 10);
   for (const k of ["updated_at"]) if (o[k] instanceof Date) o[k] = o[k].toISOString();
   return o as T;
 }
@@ -55,7 +56,7 @@ export async function getLoanBundle(loanId: string) {
   const sql = await db();
   const [loans, milestones, conditions, members] = await Promise.all([
     sql`select * from loans where id = ${loanId}`,
-    sql`select id, position, label, status, done_on, note from milestones where loan_id = ${loanId} order by position`,
+    sql`select id, position, label, status, done_on, due_on, note from milestones where loan_id = ${loanId} order by position`,
     sql`select id, description, category, status, note, updated_at from conditions where loan_id = ${loanId}
         order by case status when 'outstanding' then 0 when 'submitted' then 1 else 2 end, created_at`,
     sql`select email, name, role from loan_members where loan_id = ${loanId} order by role, added_at`,
@@ -85,4 +86,14 @@ export function monthlyPI(amount: number | null, rate: number | null, months: nu
   if (!amount || rate == null || !months) return null;
   const r = rate / 100 / 12;
   return r === 0 ? amount / months : (amount * r) / (1 - Math.pow(1 + r, -months));
+}
+
+export type ContractReview = { id: string; file_name: string; extracted: import("./contract").ContractTerms; created_at: string };
+
+/** The newest purchase-agreement reading that hasn't been applied or discarded yet. */
+export async function pendingContractReview(loanId: string): Promise<ContractReview | null> {
+  const sql = await db();
+  const rows = await sql`select id, file_name, extracted, created_at from contract_reviews
+    where loan_id = ${loanId} and applied_at is null and not discarded order by created_at desc limit 1`;
+  return (rows[0] as ContractReview) ?? null;
 }

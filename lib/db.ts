@@ -83,6 +83,21 @@ const SCHEMA = [
   `alter table loans add column if not exists preapproval_down_pct numeric`,
   `alter table loans add column if not exists preapproval_expires date`,
   `alter table loans add column if not exists preapproval_terms text not null default ''`,
+  // Purchase agreement reader and transaction summary
+  `alter table loans add column if not exists summary text not null default ''`,
+  `alter table loans add column if not exists earnest_money numeric`,
+  `alter table loans add column if not exists seller_credit numeric`,
+  `alter table milestones add column if not exists due_on date`,
+  `create table if not exists contract_reviews (
+     id uuid primary key,
+     loan_id uuid not null references loans(id) on delete cascade,
+     file_name text not null default '',
+     extracted jsonb not null,
+     created_by text not null,
+     created_at timestamptz not null default now(),
+     applied_at timestamptz,
+     discarded boolean not null default false)`,
+  `create index if not exists contract_reviews_loan on contract_reviews(loan_id, created_at)`,
 ];
 
 export async function db(): Promise<Sql> {

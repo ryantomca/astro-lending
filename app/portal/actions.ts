@@ -2,12 +2,14 @@
 // Every change made from the portal goes through these actions. Each one checks, on the server,
 // that the signed-in person is an agent on that loan before it changes anything.
 import { randomUUID } from "node:crypto";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser, isEmail, normEmail, type User } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { portalLink, sendEmail } from "@/lib/email";
 import { FormError, date, num, oneOf, text } from "@/lib/form";
 import { CONDITION_CATEGORIES, DEFAULT_MILESTONES, audit, roleOn } from "@/lib/loans";
+import { ContractReadError, readPurchaseAgreement } from "@/lib/contract";
 
 const page = (id: string) => `/portal/loan/${id}`;
 
@@ -25,6 +27,7 @@ async function change(fd: FormData, fn: (user: User, loanId: string) => Promise<
   try { await fn(user, loanId); } catch (e) {
     if (e instanceof FormError) err = e.message; else throw e;
   }
+  revalidatePath(page(loanId)); // make sure the page shows the change even when only the #section differs
   redirect(page(loanId) + (err ? `?e=${err}` : "") + `#${String(fd.get("section") ?? "") || "top"}`);
 }
 
@@ -122,12 +125,13 @@ export async function saveMilestone(fd: FormData) {
     const label = text(fd, "label", 80, true);
     const status = oneOf(fd, "status", ["todo", "current", "done"] as const, "todo");
     let doneOn = date(fd, "done_on");
+    const dueOn = date(fd, "due_on");
     const note = text(fd, "note", 500);
     const sql = await db();
     const [before] = await sql`select status from milestones where id = ${id} and loan_id = ${loanId}`;
     if (!before) return;
     if (status === "done" && !doneOn) doneOn = new Date().toISOString().slice(0, 10);
-    await sql`update milestones set label = ${label}, status = ${status}, done_on = ${status === "done" ? doneOn : null}, note = ${note}
+    await sql`update milestones set label = ${label}, status = ${status}, done_on = ${status === "done" ? doneOn : null}, due_on = ${dueOn}, note = ${note}
               where id = ${id} and loan_id = ${loanId}`;
     await sql`update loans set updated_at = now() where id = ${loanId}`;
     await audit(loanId, user.email, `Milestone "${label}" set to ${status === "todo" ? "not started" : status === "current" ? "in progress" : "done"}`);
@@ -234,5 +238,114 @@ export async function removeMember(fd: FormData) {
     const sql = await db();
     const rows = await sql`delete from loan_members where loan_id = ${loanId} and email = ${email} returning role`;
     if (rows[0]) await audit(loanId, user.email, `Removed ${email}'s access`);
+  });
+}
+
+// ---- Transaction summary ----
+
+export async function saveSummary(fd: FormData) {
+  await change(fd, async (user, loanId) => {
+    const summary = text(fd, "summary", 2000);
+    const sql = await db();
+    await sql`update loans set summary = ${summary}, updated_at = now() where id = ${loanId}`;
+    await audit(loanId, user.email, "Updated transaction summary");
+  });
+}
+
+// ---- Purchase agreement reader ----
+
+const MAX_PDF = 4 * 1024 * 1024;
+
+/** Reads an uploaded purchase agreement and saves the extracted terms for the agent to review. Nothing on the loan changes yet. */
+export async function readContract(fd: FormData) {
+  await change(fd, async (user, loanId) => {
+    const file = fd.get("contract");
+    if (!(file instanceof File) || file.size === 0) throw new FormError("notpdf");
+    if (file.size > MAX_PDF) throw new FormError("toobig");
+    const buf = Buffer.from(await file.arrayBuffer());
+    if (buf.subarray(0, 5).toString("latin1") !== "%PDF-") throw new FormError("notpdf");
+    let terms;
+    try { terms = await readPurchaseAgreement(buf); } catch (e) {
+      if (e instanceof ContractReadError) throw new FormError(e.message);
+      throw e;
+    }
+    const sql = await db();
+    await sql`update contract_reviews set discarded = true where loan_id = ${loanId} and applied_at is null`;
+    await sql`insert into contract_reviews (id, loan_id, file_name, extracted, created_by)
+              values (${randomUUID()}, ${loanId}, ${file.name.slice(0, 200)}, ${JSON.stringify(terms)}::jsonb, ${user.email})`;
+    await audit(loanId, user.email, `Read purchase agreement "${file.name.slice(0, 80)}" (not applied yet)`);
+  });
+}
+
+export async function discardContract(fd: FormData) {
+  await change(fd, async (user, loanId) => {
+    const sql = await db();
+    await sql`update contract_reviews set discarded = true where id = ${String(fd.get("reviewId"))} and loan_id = ${loanId}`;
+    await audit(loanId, user.email, "Discarded purchase agreement reading");
+  });
+}
+
+/** Key dates that become tracker steps. The label is what the client sees. */
+const CONTRACT_DATES = [
+  ["earnest_money_due", "Earnest money deposit due"],
+  ["inspection_contingency", "Inspection contingency removal"],
+  ["appraisal_contingency", "Appraisal contingency removal"],
+  ["loan_contingency", "Loan contingency removal"],
+] as const;
+
+/** Applies the terms the agent reviewed (and possibly corrected) to the loan and its tracker. */
+export async function applyContract(fd: FormData) {
+  await change(fd, async (user, loanId) => {
+    const reviewId = String(fd.get("reviewId"));
+    const on = (k: string) => fd.get(`use_${k}`) === "on";
+    const v = {
+      property_address: text(fd, "property_address", 200),
+      purchase_price: num(fd, "purchase_price"),
+      loan_amount: num(fd, "loan_amount"),
+      earnest_money: num(fd, "earnest_money"),
+      seller_credit: num(fd, "seller_credit"),
+      acceptance_date: date(fd, "acceptance_date"),
+      close_of_escrow: date(fd, "close_of_escrow"),
+      summary: text(fd, "summary", 2000),
+    };
+    const dates = CONTRACT_DATES.map(([k, label]) => ({ k, label, due: date(fd, k) }));
+    const sql = await db();
+    const [review] = await sql`select id from contract_reviews where id = ${reviewId} and loan_id = ${loanId} and applied_at is null and not discarded`;
+    if (!review) return;
+
+    const set = (col: string, val: unknown) => on(col) && val != null && val !== "";
+    if (set("property_address", v.property_address)) await sql`update loans set property_address = ${v.property_address} where id = ${loanId}`;
+    if (set("purchase_price", v.purchase_price)) await sql`update loans set purchase_price = ${v.purchase_price} where id = ${loanId}`;
+    if (set("loan_amount", v.loan_amount)) await sql`update loans set loan_amount = ${v.loan_amount} where id = ${loanId}`;
+    if (set("earnest_money", v.earnest_money)) await sql`update loans set earnest_money = ${v.earnest_money} where id = ${loanId}`;
+    if (set("seller_credit", v.seller_credit)) await sql`update loans set seller_credit = ${v.seller_credit} where id = ${loanId}`;
+    if (set("close_of_escrow", v.close_of_escrow)) await sql`update loans set est_closing = ${v.close_of_escrow} where id = ${loanId}`;
+    if (set("summary", v.summary)) await sql`update loans set summary = ${v.summary} where id = ${loanId}`;
+
+    // Tracker: mark the offer accepted, add the contingency deadlines after it, and put the closing date on the last step.
+    const steps = await sql`select id, label, position from milestones where loan_id = ${loanId} order by position`;
+    const find = (re: RegExp) => steps.find((s) => re.test(String(s.label)));
+    const offer = find(/offer accepted/i);
+    if (offer && set("acceptance_date", v.acceptance_date))
+      await sql`update milestones set status = 'done', done_on = ${v.acceptance_date} where id = ${offer.id}`;
+
+    const wanted = dates.filter((d) => set(d.k, d.due)).sort((a, b) => a.due!.localeCompare(b.due!));
+    let insertAt = offer ? Number(offer.position) + 1 : Math.max(0, steps.length - 1);
+    for (const d of wanted) {
+      const existing = find(new RegExp(`^${d.label}$`, "i"));
+      if (existing) { await sql`update milestones set due_on = ${d.due} where id = ${existing.id}`; continue; }
+      await sql`update milestones set position = position + 1 where loan_id = ${loanId} and position >= ${insertAt}`;
+      await sql`insert into milestones (id, loan_id, position, label, due_on) values (${randomUUID()}, ${loanId}, ${insertAt}, ${d.label}, ${d.due})`;
+      insertAt++;
+    }
+    if (set("close_of_escrow", v.close_of_escrow)) {
+      const funded = find(/fund|clos/i);
+      if (funded) await sql`update milestones set due_on = ${v.close_of_escrow} where id = ${funded.id}`;
+      else await sql`insert into milestones (id, loan_id, position, label, due_on)
+                     select ${randomUUID()}, ${loanId}, coalesce(max(position), -1) + 1, 'Close of escrow', ${v.close_of_escrow} from milestones where loan_id = ${loanId}`;
+    }
+    await sql`update contract_reviews set applied_at = now() where id = ${reviewId}`;
+    await sql`update loans set updated_at = now() where id = ${loanId}`;
+    await audit(loanId, user.email, "Applied purchase agreement terms to the loan");
   });
 }

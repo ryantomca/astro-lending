@@ -9,6 +9,8 @@ const portalHeaders = [
 ];
 
 export default {
+  // Purchase agreement PDFs are uploaded through a form (Vercel allows up to 4.5 MB per request).
+  experimental: { serverActions: { bodySizeLimit: "4.5mb" } },
   async rewrites() {
     return { beforeFiles: [{ source: "/", destination: "/site.html" }] };
   },
