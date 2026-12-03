@@ -134,6 +134,24 @@ footer{background:var(--band);border-top:1px solid var(--line);color:#dce8f5;fon
 footer a{color:#fff}
 footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:20px 40px}
 .eho{display:flex;gap:12px;align-items:center}
+.pmap{list-style:none;padding:0;margin:20px 0 10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:6px}
+.pmap button{width:100%;min-height:44px;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:9px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);font:600 15px Inter,sans-serif;text-align:left;cursor:pointer}
+.pmap button:hover{border-color:var(--pac)}
+.pmap b{display:inline-grid;place-items:center;width:24px;height:24px;flex:none;border-radius:50%;background:var(--pac);color:#070b16;font:700 13px 'Space Grotesk',sans-serif}
+.psteps{list-style:none;padding:0;margin:28px 0 0}
+.psteps>li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 20px;position:relative;padding-bottom:36px;scroll-margin-top:90px}
+.psteps>li::before{content:"";position:absolute;left:21px;top:44px;bottom:0;width:2px;background:var(--line)}
+.psteps>li:last-child::before{display:none}
+.pnum{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--panel);border:2px solid var(--pac);font:700 19px 'Space Grotesk',sans-serif;color:var(--pac)}
+.psteps>li:last-child .pnum{border-color:var(--pop);color:var(--pop)}
+.psteps h2{font-size:26px;margin:6px 0 2px}
+.ptrk{font-size:13px;color:var(--pac);font-weight:600;margin-bottom:10px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:12px;margin:14px 0 6px}
+.pgrid>div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.pgrid h3{font-size:15px;color:var(--mut);margin-bottom:6px}
+.pgrid ul,.plist{margin:0;padding-left:1.1em}.pgrid li,.plist li{margin-bottom:4px}
+.pgrid p{margin:0}
+@media(max-width:600px){.psteps>li{grid-template-columns:34px minmax(0,1fr);gap:0 12px}.pnum{width:34px;height:34px;font-size:16px}.psteps>li::before{left:16px;top:34px}}
 @media(max-width:900px){.tool{grid-template-columns:minmax(0,1fr)}.tool>div{order:-1}.hero .row{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.cols2,.two{grid-template-columns:minmax(0,1fr)}nav{gap:5px}nav a{padding:7px 10px;font-size:14px}.prow{grid-template-columns:7em minmax(0,1fr) 5.5em}table{font-size:13px}th,td{padding:6px 4px}.sticky{position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line)}}
 @media(prefers-reduced-motion:no-preference){.prow i,.bd i,.ladder i{transition:width .35s ease}}
@@ -147,7 +165,7 @@ footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr)
    <span>Astro Lending<small>Ryan Mehlert Tom · NMLS #2606920</small></span>
   </a>
   <nav id="nav">
-   <a href="#home">Home</a><a href="#payment">Payment</a><a href="#buydown">Buydowns</a><a href="#rates">Rates</a><a href="#terms">Home terms</a><a href="#apply">Apply</a><a href="/login">Client login</a>
+   <a href="#home">Home</a><a href="#payment">Payment</a><a href="#buydown">Buydowns</a><a href="#rates">Rates</a><a href="#terms">Home terms</a><a href="#process">Loan process</a><a href="#apply">Apply</a><a href="/login">Client login</a>
   </nav>
  </div>
 </header>
@@ -205,6 +223,7 @@ footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr)
    <a href="#buydown"><b>Rate buydown calculator</b>Compare 2-1, 3-2-1 and 1-0 temporary buydowns against buying permanent points, with break-even months.</a>
    <a href="#rates"><b>Sample rate sheet</b>Typical pricing by program, and how paying points or taking a lender credit moves your rate.</a>
    <a href="#terms"><b>Payment terms for a home</b>Enter a specific house and see loan terms, projected payments, cash to close and the yearly payoff schedule.</a>
+   <a href="#process"><b>How the loan process works</b>Every step from pre-qualification to funding: what you do, typical documents and rough timing.</a>
    <a href="#apply"><b>Loan application</b>About ten minutes. No Social Security number needed to get started.</a>
   </div>
  </div></div>
@@ -217,7 +236,7 @@ footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr)
   <div><div class="states" id="stateGrid" aria-label="States served"></div><p class="small mut" style="margin-top:10px">Coral: home base. Outlined: served. Struck through: not served.</p></div>
  </div></div>
  <div class="band"><div class="wrap cols2">
-  <div><h2>How it works</h2><p>Send a short application. Ryan reviews it, calls you within one business day, and only then asks for documents through a secure portal.</p></div>
+  <div><h2>How it works</h2><p>Send a short application. Ryan reviews it, calls you within one business day, and only then asks for documents through a secure portal. <a href="#process">See every step from pre-qualification to funding.</a></p></div>
   <div><h3>What to have handy</h3><p class="mut">Recent pay stubs or tax returns, two months of bank statements, and the address of the home if you have one picked out.</p><a class="btn" href="#apply">Start your application</a></div>
  </div></div>
 </section>
@@ -332,6 +351,117 @@ footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr)
  </div>
  <h2 style="margin-top:40px">Payoff schedule by year</h2>
  <div class="scroll"><table id="t_amort"></table></div>
+</div></section>
+
+<!-- LOAN PROCESS
+     Educational copy. Needs Corva Lending compliance review before it goes live or is changed. -->
+<section class="view band" id="v-process"><div class="wrap">
+ <h1>How a home loan works, step by step</h1>
+ <p class="mut" style="font-size:18px">From your first conversation with Ryan to the day the loan funds. Each step below matches a stage on the tracker in your client portal, so you always know where you are and what comes next.</p>
+ <ol class="pmap" aria-label="Loan stages">
+  <li><button type="button" data-step="s1"><b>1</b>Pre-qualification</button></li>
+  <li><button type="button" data-step="s2"><b>2</b>Pre-approval</button></li>
+  <li><button type="button" data-step="s3"><b>3</b>Offer accepted</button></li>
+  <li><button type="button" data-step="s4"><b>4</b>Underwriting</button></li>
+  <li><button type="button" data-step="s5"><b>5</b>Clear to close</button></li>
+  <li><button type="button" data-step="s6"><b>6</b>Closing</button></li>
+  <li><button type="button" data-step="s7"><b>7</b>Funded</button></li>
+ </ol>
+ <p class="small mut">Timing below is typical, not a promise. Every file is different, and the program, the property, the appraisal, title, your purchase contract and how quickly documents come in all affect it.</p>
+
+ <ol class="psteps">
+  <li id="s1"><div class="pnum">1</div><div>
+   <h2 tabindex="-1">Pre-qualification</h2>
+   <p class="ptrk">Portal stage: Pre-qualification</p>
+   <p>A first look at what you might be able to borrow. Ryan talks with you about your goals, income, debts, savings and the price range you have in mind, then gives you a rough estimate of a comfortable loan amount and the programs worth considering. It is based on what you tell us, so it is a starting point, not an approval.</p>
+   <div class="pgrid">
+    <div><h3>What you do</h3><ul><li>Send the <a href="#apply">online application</a> or call Ryan.</li><li>Share your goals: price range, down payment, monthly budget and timeline.</li><li>Ask questions. Nothing is too basic.</li></ul></div>
+    <div><h3>Typical documents</h3><ul><li>Usually none yet. Your best estimates of income, savings and debts are enough.</li></ul></div>
+    <div><h3>Typical timing</h3><p>Often the same day or within a business day of talking with Ryan.</p></div>
+   </div>
+  </div></li>
+
+  <li id="s2"><div class="pnum">2</div><div>
+   <h2 tabindex="-1">Pre-approval</h2>
+   <p class="ptrk">Portal stage: Pre-approval</p>
+   <p>The step that makes your offers stronger. With your permission we pull your credit and review your actual documents. If everything lines up, you get a pre-approval letter you can hand to sellers, and you can download letters for different offer prices from your portal up to the amount Ryan sets. A pre-approval is not a final loan approval: it is still subject to the property, the appraisal, underwriting review and no changes to your finances.</p>
+   <div class="pgrid">
+    <div><h3>What you do</h3><ul><li>Authorize a credit check.</li><li>Upload documents through the secure portal link Ryan sends. Never by regular email.</li><li>Review the estimated payment and cash to close for your price range.</li></ul></div>
+    <div><h3>Typical documents</h3><ul><li>Photo ID</li><li>Pay stubs covering about the last 30 days</li><li>W-2s for the last two years</li><li>Two months of bank and investment statements, all pages</li><li>If self-employed: two years of personal and business tax returns</li><li>Any other income: Social Security, pension, rental leases, and so on</li></ul></div>
+    <div><h3>Typical timing</h3><p>Often one to three business days once your documents are in.</p></div>
+   </div>
+  </div></li>
+
+  <li id="s3"><div class="pnum">3</div><div>
+   <h2 tabindex="-1">Offer accepted</h2>
+   <p class="ptrk">Portal stage: Offer accepted</p>
+   <p>You found the home and the seller said yes. Now the loan becomes about this specific property. Send Ryan the signed purchase agreement right away, because its deadlines (like the loan contingency and the closing date) set the pace for everything that follows. You will receive your official Loan Estimate within three business days of a complete application, and you choose when to lock your rate.</p>
+   <div class="pgrid">
+    <div><h3>What you do</h3><ul><li>Upload the fully signed purchase agreement and any counteroffers.</li><li>Deposit your earnest money and keep the receipt.</li><li>Review the Loan Estimate and tell Ryan you intend to proceed.</li><li>Decide on a rate lock with Ryan.</li><li>Schedule a home inspection and shop for homeowners insurance.</li></ul></div>
+    <div><h3>Typical documents</h3><ul><li>Signed purchase agreement and addenda</li><li>Proof the earnest money deposit cleared</li><li>Homeowners insurance contact or quote</li><li>Signed initial disclosures</li></ul></div>
+    <div><h3>Typical timing</h3><p>Disclosures go out within three business days. Many purchase contracts set closing about 21 to 45 days after acceptance.</p></div>
+   </div>
+  </div></li>
+
+  <li id="s4"><div class="pnum">4</div><div>
+   <h2 tabindex="-1">Underwriting and conditional approval</h2>
+   <p class="ptrk">Portal stage: Conditionally approved</p>
+   <p>An underwriter reviews your full file against the program's guidelines, and the appraiser confirms the home's value. Most files come back "conditionally approved": the loan can move forward once a short list of items, called conditions, is satisfied. Conditions are normal. They might be a letter explaining a deposit, an updated pay stub, or a document from the title company. You will see each open condition in your portal.</p>
+   <div class="pgrid">
+    <div><h3>What you do</h3><ul><li>Answer condition requests quickly and completely.</li><li>Keep your finances steady (see tips below).</li><li>Let the appraiser into the home, if the listing agent has not already arranged it.</li></ul></div>
+    <div><h3>Typical documents</h3><ul><li>Updated pay stubs or bank statements</li><li>Letters of explanation for large deposits, credit inquiries or gaps in employment</li><li>Gift letter and donor's bank statement, if family is helping</li><li>Insurance policy or binder for the new home</li></ul></div>
+    <div><h3>Typical timing</h3><p>Initial underwriting review is often a few business days to about a week. Clearing conditions depends on how quickly items come back.</p></div>
+   </div>
+  </div></li>
+
+  <li id="s5"><div class="pnum">5</div><div>
+   <h2 tabindex="-1">Clear to close</h2>
+   <p class="ptrk">Portal stage: Approved</p>
+   <p>Every condition is signed off and the loan is approved to close. You will receive your Closing Disclosure, which shows your final loan terms, monthly payment and exact cash to close. Federal rules require you to receive it at least three business days before you sign, so compare it with your Loan Estimate and ask Ryan about anything that changed.</p>
+   <div class="pgrid">
+    <div><h3>What you do</h3><ul><li>Review and acknowledge the Closing Disclosure.</li><li>Arrange your funds to close, usually a wire or cashier's check.</li><li>Schedule the signing appointment with escrow or the closing attorney.</li><li>Do a final walk-through of the home.</li></ul></div>
+    <div><h3>Typical documents</h3><ul><li>Signed Closing Disclosure acknowledgment</li><li>Final verification of employment (usually handled by us)</li></ul></div>
+    <div><h3>Typical timing</h3><p>The Closing Disclosure arrives at least three business days before signing.</p></div>
+   </div>
+   <p class="note" style="margin-top:6px"><b>Wire fraud warning.</b> Criminals send fake wiring instructions that look real. Before you send money, call your escrow officer at a phone number you already know is genuine, not one from an email, to confirm the instructions. Ryan will never email you changed wiring instructions.</p>
+  </div></li>
+
+  <li id="s6"><div class="pnum">6</div><div>
+   <h2 tabindex="-1">Closing</h2>
+   <p class="ptrk">Between Approved and Funded in your portal</p>
+   <p>You sign the final loan documents and the deed paperwork with a notary, escrow officer or closing attorney. Expect to sign the promissory note (your promise to repay), the deed of trust or mortgage, and a stack of disclosures. Take your time and ask questions about anything you do not understand.</p>
+   <div class="pgrid">
+    <div><h3>What you do</h3><ul><li>Bring a valid government photo ID.</li><li>Confirm your funds to close have arrived with escrow.</li><li>Sign the documents. Everyone on the loan and title usually needs to sign.</li></ul></div>
+    <div><h3>Typical documents</h3><ul><li>Photo ID</li><li>Proof of funds to close, if requested</li></ul></div>
+    <div><h3>Typical timing</h3><p>The signing itself usually takes about an hour.</p></div>
+   </div>
+  </div></li>
+
+  <li id="s7"><div class="pnum">7</div><div>
+   <h2 tabindex="-1">Funded</h2>
+   <p class="ptrk">Portal stage: Funded</p>
+   <p>The lender reviews the signed documents and sends the loan money to escrow. Once funds are released and the deed is recorded with the county, the purchase is complete and you get the keys, subject to the terms of your purchase contract. On a refinance of your primary home, federal law gives you a three business day right to cancel before the loan can fund.</p>
+   <div class="pgrid">
+    <div><h3>What you do</h3><ul><li>Celebrate, then collect your keys.</li><li>Watch for a welcome letter from your loan servicer with how and where to pay.</li><li>Set up your first payment, which is usually due on the first of the second month after closing.</li></ul></div>
+    <div><h3>Typical documents</h3><ul><li>Your final signed closing package (keep it somewhere safe)</li></ul></div>
+    <div><h3>Typical timing</h3><p>Purchases often fund the same day as signing or within one to two business days. Refinances of a primary home fund after the three business day right to cancel.</p></div>
+   </div>
+  </div></li>
+ </ol>
+
+ <div class="cols2 band" style="padding-inline:0">
+  <div>
+   <h2 tabindex="-1">Keep your loan on track</h2>
+   <p>Between pre-approval and funding, the lender may re-check your credit, income and bank accounts. Until your loan funds, try to avoid:</p>
+   <ul class="plist"><li>Opening new credit cards or loans, including financing furniture or a car</li><li>Large cash deposits or transfers you cannot document</li><li>Changing jobs or becoming self-employed without talking to Ryan first</li><li>Missing or late payments on any account</li><li>Co-signing for someone else</li></ul>
+  </div>
+  <div>
+   <h2 tabindex="-1">Questions along the way</h2>
+   <p>Your portal shows your current stage, your loan terms and any open conditions. If anything is unclear, reach out to Ryan directly at <a href="mailto:r.tom@corvalending.com">r.tom@corvalending.com</a>.</p>
+   <a class="btn" href="#apply">Start with pre-qualification</a>
+  </div>
+ </div>
+ <p class="small mut">This page is general education, not a commitment to lend or a guarantee of approval, rate, terms or timing. All loans are subject to credit approval, property and income verification, and underwriting guidelines. Documents required vary by borrower, program and property.</p>
 </div></section>
 
 <!-- APPLY -->
@@ -615,7 +745,8 @@ $('a_again').addEventListener('click',()=>{af.hidden=false;$('a_done').hidden=tr
 $('a_copy').addEventListener('click',async e=>{try{await navigator.clipboard.writeText($('a_json').textContent);e.target.textContent='Copied'}catch(err){e.target.textContent='Select the text below to copy'}});
 
 /* ---------- routing ---------- */
-const VIEWS=['home','payment','buydown','rates','terms','apply'];
+const VIEWS=['home','payment','buydown','rates','terms','process','apply'];
+document.querySelectorAll('.pmap button').forEach(b=>b.addEventListener('click',()=>{const t=$(b.dataset.step);t.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});t.querySelector('h2').focus({preventScroll:true})}));
 function route(){const h=location.hash.slice(1),v=VIEWS.includes(h)?h:'home';
  VIEWS.forEach(x=>$('v-'+x).classList.toggle('on',x===v));
  document.querySelectorAll('#nav a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
