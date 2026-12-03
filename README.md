@@ -15,8 +15,26 @@ which emails them through Resend and can later forward the same JSON record to a
 | APPLY_TO_EMAIL | r.tom@corvalending.com |
 | APPLY_FROM_EMAIL | Astro Lending <applications@astrolending.io> |
 | CRM_WEBHOOK_URL | (optional, later) CRM/POS webhook that receives the record |
+| DATABASE_URL | Added automatically when a Neon database is connected (Vercel → Storage) |
+| AGENT_EMAILS | Emails that may create client loans in the portal, comma-separated |
+| PORTAL_FROM_EMAIL | (optional) Sender for portal emails; defaults to APPLY_FROM_EMAIL |
+| SITE_URL | (optional) e.g. https://astrolending.io, used in links inside portal emails |
 
 ## Application record
 Every submission is one JSON record (`schema: "lead.v1"`) with `borrower`, `loan`, `property`,
 `finances`, `notes` and `consent`. No SSN or date of birth is collected.
 Applications from Hawaii and New York are rejected.
+
+## Client & agent portal
+`/login` → `/portal`. People sign in with their email and a 6-digit code sent through Resend (no passwords).
+Only emails listed in `AGENT_EMAILS`, or added to a loan by an agent, can sign in.
+
+- **Agents** (anyone listed in `AGENT_EMAILS`) create client loans and edit the milestone tracker, loan terms,
+  underwriting conditions, pre-approval letter settings, and who can see each loan. A realtor or processor can be
+  added to a single loan as an "agent" so they can view and edit just that loan.
+- **Clients** see their tracker, loan terms, and conditions (view only) and can download a pre-approval letter for any
+  price up to the maximum the agent set.
+- Pre-approval letter wording: `lib/letter-template.ts` (needs compliance approval before use).
+- Data lives in Postgres (Neon). Tables are created automatically on first use.
+- The portal refuses text that looks like an SSN. Don't store SSNs, dates of birth, or account numbers.
+- Every change and every generated letter is recorded in the loan's activity log.

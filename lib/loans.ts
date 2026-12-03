@@ -1,0 +1,88 @@
+// Loan data and access rules.
+// - A person sees a loan only if their email is on that loan (as "agent" or "client").
+// - Only "agent" members can change a loan. Clients can only view.
+import "server-only";
+import { db } from "./db";
+import type { User } from "./auth";
+
+export type Role = "agent" | "client";
+export type Loan = {
+  id: string; borrower_name: string; property_address: string; loan_program: string; loan_purpose: string;
+  purchase_price: number | null; loan_amount: number | null; interest_rate: number | null; apr: number | null;
+  term_months: number | null; points: number | null; est_escrow: number | null; cash_to_close: number | null;
+  rate_lock_expires: string | null; est_closing: string | null; notes: string; archived: boolean;
+  updated_at: string;
+  preapproval_max: number | null; preapproval_down_pct: number | null; preapproval_expires: string | null; preapproval_terms: string;
+};
+export type Milestone = { id: string; position: number; label: string; status: "todo" | "current" | "done"; done_on: string | null; note: string };
+export type Condition = { id: string; description: string; category: string; status: "outstanding" | "submitted" | "cleared"; note: string; updated_at: string };
+export type Member = { email: string; name: string; role: Role };
+
+export const DEFAULT_MILESTONES = ["Pre-qualification", "Pre-approval", "Offer accepted", "Conditionally approved", "Approved", "Funded"];
+export const CONDITION_CATEGORIES = ["Prior to approval", "Prior to docs", "Prior to funding", "At closing"];
+
+const NUM_COLS = ["purchase_price", "loan_amount", "interest_rate", "apr", "points", "est_escrow", "cash_to_close", "preapproval_max", "preapproval_down_pct"] as const;
+
+function shape<T extends Record<string, any>>(r: Record<string, any>): T {
+  const o: Record<string, any> = { ...r };
+  for (const k of NUM_COLS) if (k in o) o[k] = o[k] == null ? null : Number(o[k]);
+  for (const k of ["rate_lock_expires", "est_closing", "done_on", "preapproval_expires"]) if (o[k] instanceof Date) o[k] = o[k].toISOString().slice(0, 10);
+  for (const k of ["updated_at"]) if (o[k] instanceof Date) o[k] = o[k].toISOString();
+  return o as T;
+}
+
+/** The viewer's role on a loan, or null if they have no access. */
+export async function roleOn(user: User, loanId: string): Promise<Role | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(loanId)) return null;
+  const sql = await db();
+  const rows = await sql`select role from loan_members where loan_id = ${loanId} and email = ${user.email}`;
+  return (rows[0]?.role as Role) ?? null;
+}
+
+export async function listLoansFor(user: User) {
+  const sql = await db();
+  const rows = await sql`
+    select l.id, l.borrower_name, l.property_address, l.loan_program, l.est_closing, l.archived, l.updated_at, m.role,
+      (select label from milestones s where s.loan_id = l.id and s.status = 'current' order by position limit 1) as current_step,
+      (select label from milestones s where s.loan_id = l.id and s.status = 'done' order by position desc limit 1) as last_done,
+      (select count(*)::int from conditions c where c.loan_id = l.id and c.status <> 'cleared') as open_conditions
+    from loans l join loan_members m on m.loan_id = l.id and m.email = ${user.email}
+    order by l.archived, l.updated_at desc`;
+  return rows.map((r) => shape<Loan & { role: Role; current_step: string | null; last_done: string | null; open_conditions: number }>(r));
+}
+
+export async function getLoanBundle(loanId: string) {
+  const sql = await db();
+  const [loans, milestones, conditions, members] = await Promise.all([
+    sql`select * from loans where id = ${loanId}`,
+    sql`select id, position, label, status, done_on, note from milestones where loan_id = ${loanId} order by position`,
+    sql`select id, description, category, status, note, updated_at from conditions where loan_id = ${loanId}
+        order by case status when 'outstanding' then 0 when 'submitted' then 1 else 2 end, created_at`,
+    sql`select email, name, role from loan_members where loan_id = ${loanId} order by role, added_at`,
+  ]);
+  if (!loans[0]) return null;
+  return {
+    loan: shape<Loan>(loans[0]),
+    milestones: milestones.map((r) => shape<Milestone>(r)),
+    conditions: conditions.map((r) => shape<Condition>(r)),
+    members: members as Member[],
+  };
+}
+
+export async function recentActivity(loanId: string) {
+  const sql = await db();
+  return (await sql`select actor, action, at from audit_log where loan_id = ${loanId} order by at desc limit 25`) as
+    { actor: string; action: string; at: Date }[];
+}
+
+export async function audit(loanId: string, actor: string, action: string) {
+  const sql = await db();
+  await sql`insert into audit_log (loan_id, actor, action) values (${loanId}, ${actor}, ${action.slice(0, 300)})`;
+}
+
+/** Monthly principal and interest from amount, annual rate (%) and term in months. */
+export function monthlyPI(amount: number | null, rate: number | null, months: number | null) {
+  if (!amount || rate == null || !months) return null;
+  const r = rate / 100 / 12;
+  return r === 0 ? amount / months : (amount * r) / (1 - Math.pow(1 + r, -months));
+}
