@@ -1,10 +1,13 @@
 import { notFound } from "next/navigation";
 import { ErrorBanner, Footer, Header, day, money, pct } from "@/components/chrome";
 import { requireUser } from "@/lib/auth";
-import { CONDITION_CATEGORIES, getLoanBundle, monthlyPI, recentActivity, roleOn, type Condition, type Loan, type Milestone } from "@/lib/loans";
+import { CONDITION_CATEGORIES, getLoanBundle, monthlyPI, pendingContractReview, recentActivity, roleOn, type Condition, type ContractReview, type Loan, type Milestone } from "@/lib/loans";
 import * as A from "../../actions";
+import { SubmitButton } from "@/components/submit-button";
 
 export const dynamic = "force-dynamic";
+// Reading a purchase agreement can take up to a minute or two.
+export const maxDuration = 180;
 
 const STATUS_LABEL = { todo: "Not started", current: "In progress", done: "Done" } as const;
 const COND_LABEL = { outstanding: "Needed", submitted: "Submitted, under review", cleared: "Cleared" } as const;
@@ -21,6 +24,7 @@ export default async function LoanPage({ params, searchParams }: { params: Promi
   if (loan.archived && role === "client") notFound();
   const isAgent = role === "agent";
   const activity = isAgent ? await recentActivity(id) : [];
+  const review = isAgent ? await pendingContractReview(id) : null;
   const Hidden = ({ section }: { section: string }) => (<><input type="hidden" name="loanId" value={id} /><input type="hidden" name="section" value={section} /></>);
 
   return (
@@ -31,6 +35,26 @@ export default async function LoanPage({ params, searchParams }: { params: Promi
         <h1>{isAgent ? loan.borrower_name : loan.property_address || "Your loan"}</h1>
         <p className="mut">{[isAgent ? loan.property_address : "", loan.loan_purpose, loan.loan_program].filter(Boolean).join(" · ")}{loan.archived && " · Archived"}</p>
         <ErrorBanner code={e} />
+
+        {(loan.summary || isAgent) && (
+          <section id="summary">
+            <h2>Transaction summary</h2>
+            {loan.summary ? <div className="panel" style={{ whiteSpace: "pre-wrap" }}>{loan.summary}</div>
+              : <p className="mut">No summary yet. Write one below, or upload the purchase agreement and one will be drafted for you.</p>}
+            {isAgent && (
+              <details>
+                <summary>Edit summary</summary>
+                <form action={A.saveSummary} className="stack">
+                  <Hidden section="summary" />
+                  <textarea name="summary" defaultValue={loan.summary} maxLength={2000} rows={5} placeholder="A few sentences the client will see at the top of their portal." />
+                  <div><button className="btn sm">Save summary</button></div>
+                </form>
+              </details>
+            )}
+          </section>
+        )}
+
+        {isAgent && <ContractSection loanId={id} review={review} Hidden={Hidden} />}
 
         <section id="tracker">
           <h2>Loan progress</h2>
@@ -115,6 +139,7 @@ export default async function LoanPage({ params, searchParams }: { params: Promi
 }
 
 function Tracker({ milestones }: { milestones: Milestone[] }) {
+  const today = new Date().toISOString().slice(0, 10);
   if (!milestones.length) return <p className="mut">No milestones yet.</p>;
   return (
     <ol className="track">
@@ -123,6 +148,7 @@ function Tracker({ milestones }: { milestones: Milestone[] }) {
           <span className="dot">{m.status === "done" ? "✓" : i + 1}</span>
           <b>{m.label}</b>
           <small>{m.status === "done" ? day(m.done_on) : STATUS_LABEL[m.status]}</small>
+          {m.status !== "done" && m.due_on && <small className={m.due_on < today ? "overdue" : "due"}>Due {day(m.due_on)}</small>}
           {m.note && <small style={{ marginTop: 4 }}>{m.note}</small>}
         </li>
       ))}
@@ -146,6 +172,7 @@ function MilestoneEditor({ milestones, Hidden }: { milestones: Milestone[]; Hidd
               <option value="todo">Not started</option><option value="current">In progress</option><option value="done">Done</option>
             </select>
           </label>
+          <label>Due date<input name="due_on" type="date" defaultValue={m.due_on ?? ""} /></label>
           <label>Date done<input name="done_on" type="date" defaultValue={m.done_on ?? ""} /></label>
           <label className="wide">Note for client<input name="note" defaultValue={m.note} maxLength={500} /></label>
           <div className="row wide" style={{ gap: 4 }}>
@@ -183,6 +210,8 @@ function Terms({ loan }: { loan: Loan }) {
     ["Term", loan.term_months ? (loan.term_months % 12 === 0 ? `${loan.term_months / 12} years` : `${loan.term_months} months`) : "—"],
     ["Points", loan.points == null ? "—" : String(loan.points)],
     ["Est. cash to close", money(loan.cash_to_close)],
+    ["Earnest money", money(loan.earnest_money)],
+    ["Seller credit", money(loan.seller_credit)],
     ["Rate lock expires", day(loan.rate_lock_expires)],
     ["Est. closing date", day(loan.est_closing)],
   ];
@@ -215,6 +244,8 @@ function TermsEditor({ loan, Hidden }: { loan: Loan; Hidden: HiddenT }) {
           {f("points", "Points", { inputMode: "decimal" })}
           {f("est_escrow", "Monthly taxes, ins., HOA, MI ($)", { inputMode: "decimal" })}
           {f("cash_to_close", "Est. cash to close ($)", { inputMode: "decimal" })}
+          {f("earnest_money", "Earnest money ($)", { inputMode: "decimal" })}
+          {f("seller_credit", "Seller credit ($)", { inputMode: "decimal" })}
           {f("rate_lock_expires", "Rate lock expires", { type: "date" })}
           {f("est_closing", "Est. closing date", { type: "date" })}
         </div>
@@ -313,5 +344,75 @@ function Letter({ loan, isAgent }: { loan: Loan; isAgent: boolean }) {
         )}
       </div>
     </section>
+  );
+}
+
+function ContractSection({ loanId, review, Hidden }: { loanId: string; review: ContractReview | null; Hidden: HiddenT }) {
+  return (
+    <section id="contract">
+      <h2>Purchase agreement</h2>
+      {review ? <ContractReviewForm review={review} Hidden={Hidden} /> : (
+        <div className="panel">
+          <p className="small mut">Upload the signed purchase agreement (PDF, up to 4 MB, include counter offers and addenda). Claude reads it and
+            fills in the price, earnest money, contingency deadlines, closing date, and a short summary for you to check before anything is saved.
+            The PDF itself isn&apos;t stored in the portal.</p>
+          <form action={A.readContract} className="row">
+            <Hidden section="contract" />
+            <input type="file" name="contract" accept="application/pdf,.pdf" required style={{ flex: "1 1 18em" }} />
+            <SubmitButton label="Read agreement" pending="Reading… this can take a minute" />
+          </form>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function ContractReviewForm({ review, Hidden }: { review: ContractReview; Hidden: HiddenT }) {
+  const t = review.extracted;
+  const row = (key: string, label: string, value: string | number | null, type: "text" | "date" | "money" = "text") => (
+    <div className="review-row" key={key}>
+      <label className="check"><input type="checkbox" name={`use_${key}`} defaultChecked={value != null && value !== ""} /> {label}</label>
+      <input name={key} type={type === "date" ? "date" : "text"} inputMode={type === "money" ? "decimal" : undefined} defaultValue={value ?? ""} />
+    </div>
+  );
+  return (
+    <div className="panel">
+      <p className="small mut">Read from <b>{review.file_name || "purchase agreement"}</b>. Check every value against the contract, fix anything wrong,
+        untick what you don&apos;t want, then apply. Nothing on the loan has changed yet.</p>
+      {(t.buyers.length > 0 || t.sellers.length > 0) && (
+        <p className="small">Buyers: <b>{t.buyers.join(", ") || "—"}</b> · Sellers: <b>{t.sellers.join(", ") || "—"}</b>
+          {t.loan_type && <> · Financing: <b>{t.loan_type}</b></>}{t.escrow_company && <> · Escrow: <b>{t.escrow_company}</b></>}</p>
+      )}
+      {t.review_notes.length > 0 && (
+        <div className="note" style={{ marginBottom: 14 }}><b>Double-check:</b><ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>{t.review_notes.map((n, i) => <li key={i}>{n}</li>)}</ul></div>
+      )}
+      <form action={A.applyContract} className="stack">
+        <Hidden section="tracker" />
+        <input type="hidden" name="reviewId" value={review.id} />
+        <h3 style={{ margin: 0 }}>Loan terms</h3>
+        <div className="review-grid">
+          {row("property_address", "Property address", t.property_address)}
+          {row("purchase_price", "Purchase price", t.purchase_price, "money")}
+          {row("loan_amount", "Loan amount", t.loan_amount, "money")}
+          {row("earnest_money", "Earnest money", t.earnest_money, "money")}
+          {row("seller_credit", "Seller credit", t.seller_credit, "money")}
+        </div>
+        <h3 style={{ margin: "8px 0 0" }}>Tracker dates</h3>
+        <div className="review-grid">
+          {row("acceptance_date", "Offer accepted (marks that step done)", t.acceptance_date, "date")}
+          {row("earnest_money_due", "Earnest money deposit due", t.earnest_money_due, "date")}
+          {row("inspection_contingency", "Inspection contingency removal", t.inspection_contingency, "date")}
+          {row("appraisal_contingency", "Appraisal contingency removal", t.appraisal_contingency, "date")}
+          {row("loan_contingency", "Loan contingency removal", t.loan_contingency, "date")}
+          {row("close_of_escrow", "Close of escrow (sets est. closing date)", t.close_of_escrow, "date")}
+        </div>
+        <label className="check"><input type="checkbox" name="use_summary" defaultChecked /> Transaction summary (the client sees this)</label>
+        <textarea name="summary" defaultValue={t.summary} maxLength={2000} rows={5} />
+        <div className="row">
+          <button className="btn">Apply to loan</button>
+          <button className="btn ghost" formAction={A.discardContract} formNoValidate>Discard</button>
+        </div>
+      </form>
+    </div>
   );
 }

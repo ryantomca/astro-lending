@@ -18,6 +18,7 @@ which emails them through Resend and can later forward the same JSON record to a
 | DATABASE_URL | Added automatically when a Neon database is connected (Vercel → Storage) |
 | AGENT_EMAILS | Emails that may create client loans in the portal, comma-separated |
 | PORTAL_FROM_EMAIL | (optional) Sender for portal emails; defaults to APPLY_FROM_EMAIL |
+| ANTHROPIC_API_KEY | Claude API key, used to read uploaded purchase agreements |
 | SITE_URL | (optional) e.g. https://astrolending.io, used in links inside portal emails |
 
 ## Application record
@@ -38,3 +39,7 @@ Only emails listed in `AGENT_EMAILS`, or added to a loan by an agent, can sign i
 - Data lives in Postgres (Neon). Tables are created automatically on first use.
 - The portal refuses text that looks like an SSN. Don't store SSNs, dates of birth, or account numbers.
 - Every change and every generated letter is recorded in the loan's activity log.
+- **Purchase agreement reader** (agents only): upload the signed agreement PDF on a loan page. Claude (`lib/contract.ts`)
+  extracts price, earnest money, contingency deadlines, closing date, and drafts a transaction summary. The agent reviews
+  and corrects everything before it is applied; the PDF is sent to the Anthropic API for reading and is not stored.
+- **Transaction summary**: a short note at the top of each loan, shown to the client, editable by agents.
