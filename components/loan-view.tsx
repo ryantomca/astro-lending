@@ -23,32 +23,91 @@ export function Tracker({ milestones }: { milestones: Milestone[] }) {
   );
 }
 
-export function Terms({ loan }: { loan: Loan }) {
+type Line = { label: string; value: string; note?: string; total?: boolean };
+type Group = { title: string; lines: Line[] };
+
+const has = (n: number | null | undefined): n is number => n != null && Number.isFinite(n);
+const yearsOrMonths = (m: number) => (m % 12 === 0 ? `${m / 12} years` : `${m} months`);
+
+/** Mortgage insurance has a different name depending on the program. */
+function miLabel(program: string) {
+  if (/\bFHA\b/i.test(program)) return "Mortgage insurance (MIP)";
+  if (/\bUSDA\b/i.test(program)) return "USDA annual fee";
+  if (/\bVA\b/i.test(program)) return "Mortgage insurance";
+  return "Mortgage insurance (PMI)";
+}
+
+/** The loan's terms as label/value lines in three groups. Lines without a value are left out. */
+export function termGroups(loan: Loan): Group[] {
   const pi = monthlyPI(loan.loan_amount, loan.interest_rate, loan.term_months);
-  const total = pi != null ? pi + (loan.est_escrow ?? 0) : null;
-  const ltv = loan.loan_amount && loan.purchase_price ? (loan.loan_amount / loan.purchase_price) * 100 : null;
-  const cells: [string, string, boolean?][] = [
-    ["Est. monthly payment", money(total, true), true],
-    ["Principal & interest", money(pi, true)],
-    ["Taxes, insurance, HOA, MI", money(loan.est_escrow, true)],
-    ["Loan amount", money(loan.loan_amount)],
-    ["Purchase price / value", money(loan.purchase_price)],
-    ["Down payment", loan.purchase_price && loan.loan_amount ? money(loan.purchase_price - loan.loan_amount) : "—"],
-    ["Loan-to-value", ltv == null ? "—" : `${ltv.toFixed(1)}%`],
-    ["Interest rate", pct(loan.interest_rate)],
-    ["APR", pct(loan.apr)],
-    ["Term", loan.term_months ? (loan.term_months % 12 === 0 ? `${loan.term_months / 12} years` : `${loan.term_months} months`) : "—"],
-    ["Points", loan.points == null ? "—" : String(loan.points)],
-    ["Est. cash to close", money(loan.cash_to_close)],
-    ["Earnest money", money(loan.earnest_money)],
-    ["Seller credit", money(loan.seller_credit)],
-    ["Rate lock expires", day(loan.rate_lock_expires)],
-    ["Est. closing date", day(loan.est_closing)],
-  ];
+  const itemized = [loan.monthly_taxes, loan.monthly_insurance, loan.monthly_mi, loan.monthly_hoa];
+  const anyItemized = itemized.some(has);
+  const housing = [...itemized, loan.est_escrow].filter(has);
+  const monthly: Line[] = [];
+  const add = (lines: Line[], label: string, n: number | null | undefined, fmt: (n: number) => string, note?: string) => {
+    if (has(n)) lines.push({ label, value: fmt(n), note });
+  };
+  const m$ = (n: number) => money(n, true);
+  add(monthly, "Principal & interest", pi, m$);
+  add(monthly, "Property taxes", loan.monthly_taxes, m$);
+  add(monthly, "Homeowners insurance", loan.monthly_insurance, m$);
+  add(monthly, miLabel(loan.loan_program), loan.monthly_mi, m$);
+  add(monthly, "HOA dues", loan.monthly_hoa, m$);
+  add(monthly, anyItemized ? "Other housing costs" : "Taxes, insurance, HOA & MI", loan.est_escrow, m$);
+  if (pi != null && monthly.length > 1) {
+    monthly.push({ label: "Est. monthly payment", value: m$(pi + housing.reduce((a, b) => a + b, 0)), total: true });
+  }
+
+  const purchase = loan.loan_purpose === "Purchase";
+  const down = purchase && has(loan.purchase_price) && has(loan.loan_amount) && loan.purchase_price > loan.loan_amount
+    ? loan.purchase_price - loan.loan_amount : null;
+  const ltv = has(loan.loan_amount) && loan.purchase_price ? (loan.loan_amount / loan.purchase_price) * 100 : null;
+  const details: Line[] = [];
+  add(details, purchase ? "Purchase price" : "Home value", loan.purchase_price, (n) => money(n));
+  add(details, "Loan amount", loan.loan_amount, (n) => money(n));
+  add(details, "Loan-to-value", ltv, (n) => `${n.toFixed(1)}%`);
+  add(details, "Interest rate", loan.interest_rate, (n) => pct(n));
+  add(details, "APR", loan.apr, (n) => pct(n));
+  add(details, "Term", loan.term_months, yearsOrMonths);
+  add(details, "Points", loan.points, String);
+  if (loan.rate_lock_expires) details.push({ label: "Rate locked until", value: day(loan.rate_lock_expires) });
+  if (loan.est_closing) details.push({ label: "Est. closing date", value: day(loan.est_closing) });
+
+  const cash: Line[] = [];
+  add(cash, "Down payment", down, (n) => money(n), has(loan.purchase_price) && down != null ? `${((down / loan.purchase_price) * 100).toFixed(1)}% of price` : undefined);
+  add(cash, "Est. closing costs", loan.closing_costs, (n) => money(n));
+  add(cash, "Earnest money", loan.earnest_money, (n) => `−${money(n)}`, "Already paid, credited at closing");
+  add(cash, "Seller credit", loan.seller_credit, (n) => `−${money(n)}`);
+  add(cash, "Est. cash to close", loan.cash_to_close, (n) => money(n));
+  const last = cash[cash.length - 1];
+  if (last?.label === "Est. cash to close" && cash.length > 1) last.total = true;
+
+  return [
+    { title: "Monthly payment", lines: monthly },
+    { title: "Loan details", lines: details },
+    { title: "Cash to close", lines: cash },
+  ].filter((g) => g.lines.length > 0);
+}
+
+export function Terms({ loan }: { loan: Loan }) {
+  const groups = termGroups(loan);
+  if (!groups.length) return <p className="mut">Loan terms haven&apos;t been entered yet.</p>;
   return (
-    <dl className="terms" style={{ margin: 0 }}>
-      {cells.map(([k, v, hl]) => <div key={k} className={hl ? "hl" : ""}><dt>{k}</dt><dd>{v}</dd></div>)}
-    </dl>
+    <div className="terms">
+      {groups.map((g) => (
+        <div key={g.title} className="terms-group">
+          <h3>{g.title}</h3>
+          <dl>
+            {g.lines.map((l) => (
+              <div key={l.label} className={l.total ? "total" : undefined}>
+                <dt>{l.label}{l.note && <small>{l.note}</small>}</dt>
+                <dd>{l.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      ))}
+    </div>
   );
 }
 

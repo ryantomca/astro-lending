@@ -41,6 +41,12 @@ async function invite(email: string, kind: "client" | "agent") {
   ]);
 }
 
+/** The itemized monthly housing costs (taxes, insurance, mortgage insurance, HOA) from a form. */
+const piti = (fd: FormData) => ({
+  monthly_taxes: num(fd, "monthly_taxes", 1e6), monthly_insurance: num(fd, "monthly_insurance", 1e6),
+  monthly_mi: num(fd, "monthly_mi", 1e6), monthly_hoa: num(fd, "monthly_hoa", 1e6),
+});
+
 export async function createLoan(fd: FormData) {
   const user = await requireUser();
   if (!user.canCreateLoans) redirect("/portal");
@@ -61,14 +67,17 @@ export async function createLoan(fd: FormData) {
     const t = {
       purchase_price: num(fd, "purchase_price"), loan_amount: num(fd, "loan_amount"), interest_rate: num(fd, "interest_rate", 30),
       term_months: num(fd, "term_months", 600), est_escrow: num(fd, "est_escrow"), cash_to_close: num(fd, "cash_to_close"),
+      ...piti(fd),
     };
     id = randomUUID();
     const sql = await db();
     await sql.transaction([
       sql`insert into loans (id, borrower_name, co_borrower_name, property_address, loan_program, loan_purpose, created_by,
-            purchase_price, loan_amount, interest_rate, term_months, est_escrow, cash_to_close)
+            purchase_price, loan_amount, interest_rate, term_months, est_escrow, cash_to_close,
+            monthly_taxes, monthly_insurance, monthly_mi, monthly_hoa)
           values (${id}, ${borrower}, ${coName}, ${address}, ${program}, ${purpose}, ${user.email},
-            ${t.purchase_price}, ${t.loan_amount}, ${t.interest_rate}, ${t.term_months == null ? null : Math.round(t.term_months)}, ${t.est_escrow}, ${t.cash_to_close})`,
+            ${t.purchase_price}, ${t.loan_amount}, ${t.interest_rate}, ${t.term_months == null ? null : Math.round(t.term_months)}, ${t.est_escrow}, ${t.cash_to_close},
+            ${t.monthly_taxes}, ${t.monthly_insurance}, ${t.monthly_mi}, ${t.monthly_hoa})`,
       sql`insert into loan_members (loan_id, email, role) values (${id}, ${user.email}, 'agent')`,
       ...(clientEmail && clientEmail !== user.email
         ? [sql`insert into loan_members (loan_id, email, name, role) values (${id}, ${clientEmail}, ${borrower}, 'client')`]
@@ -107,6 +116,10 @@ export async function updateTerms(fd: FormData) {
       term_months: num(fd, "term_months", 600),
       points: num(fd, "points", 10),
       est_escrow: num(fd, "est_escrow", 1e6),
+      ...piti(fd),
+      closing_costs: num(fd, "closing_costs"),
+      earnest_money: num(fd, "earnest_money"),
+      seller_credit: num(fd, "seller_credit"),
       cash_to_close: num(fd, "cash_to_close"),
       rate_lock_expires: date(fd, "rate_lock_expires"),
       est_closing: date(fd, "est_closing"),
@@ -121,7 +134,9 @@ export async function updateTerms(fd: FormData) {
       loan_program = ${v.loan_program}, loan_purpose = ${v.loan_purpose}, purchase_price = ${v.purchase_price},
       loan_amount = ${v.loan_amount}, interest_rate = ${v.interest_rate}, apr = ${v.apr},
       term_months = ${v.term_months == null ? null : Math.round(v.term_months)}, points = ${v.points},
-      est_escrow = ${v.est_escrow}, cash_to_close = ${v.cash_to_close}, rate_lock_expires = ${v.rate_lock_expires},
+      est_escrow = ${v.est_escrow}, monthly_taxes = ${v.monthly_taxes}, monthly_insurance = ${v.monthly_insurance},
+      monthly_mi = ${v.monthly_mi}, monthly_hoa = ${v.monthly_hoa}, closing_costs = ${v.closing_costs},
+      earnest_money = ${v.earnest_money}, seller_credit = ${v.seller_credit}, cash_to_close = ${v.cash_to_close}, rate_lock_expires = ${v.rate_lock_expires},
       est_closing = ${v.est_closing}, notes = ${v.notes}, preapproval_max = ${v.preapproval_max},
       preapproval_down_pct = ${v.preapproval_down_pct}, preapproval_expires = ${v.preapproval_expires},
       preapproval_terms = ${v.preapproval_terms}, updated_at = now() where id = ${loanId}`;
@@ -509,6 +524,7 @@ export async function applyUrla(fd: FormData) {
       interest_rate: num(fd, "interest_rate", 30),
       term_months: num(fd, "term_months", 600),
       est_escrow: num(fd, "est_escrow"),
+      ...piti(fd),
       cash_to_close: num(fd, "cash_to_close"),
     };
     const emails = (["borrower", "co_borrower"] as const).map((who) => {
@@ -532,6 +548,10 @@ export async function applyUrla(fd: FormData) {
     if (set("interest_rate", v.interest_rate)) await sql`update loans set interest_rate = ${v.interest_rate} where id = ${loanId}`;
     if (set("term_months", v.term_months)) await sql`update loans set term_months = ${Math.round(v.term_months!)} where id = ${loanId}`;
     if (set("est_escrow", v.est_escrow)) await sql`update loans set est_escrow = ${v.est_escrow} where id = ${loanId}`;
+    if (set("monthly_taxes", v.monthly_taxes)) await sql`update loans set monthly_taxes = ${v.monthly_taxes} where id = ${loanId}`;
+    if (set("monthly_insurance", v.monthly_insurance)) await sql`update loans set monthly_insurance = ${v.monthly_insurance} where id = ${loanId}`;
+    if (set("monthly_mi", v.monthly_mi)) await sql`update loans set monthly_mi = ${v.monthly_mi} where id = ${loanId}`;
+    if (set("monthly_hoa", v.monthly_hoa)) await sql`update loans set monthly_hoa = ${v.monthly_hoa} where id = ${loanId}`;
     if (set("cash_to_close", v.cash_to_close)) await sql`update loans set cash_to_close = ${v.cash_to_close} where id = ${loanId}`;
 
     for (const m of emails) {
