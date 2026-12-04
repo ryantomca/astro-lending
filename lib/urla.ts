@@ -32,11 +32,16 @@ export const UrlaFields = z.object({
   interest_rate: z.number().nullable().describe("Note rate as a percent, e.g. 6.375"),
   loan_amount: money.describe("Base or total loan amount (say which in review_notes if they differ)"),
   purchase_price: money.describe("Purchase price for a purchase; for a refinance, the estimated property value"),
-  monthly_escrow: money.describe("Proposed monthly housing costs other than principal and interest: homeowner's insurance, property taxes, mortgage insurance, HOA dues, and other, added together"),
+  monthly_taxes: money.describe("Proposed monthly property taxes for the subject property (Proposed Monthly Payment section)"),
+  monthly_insurance: money.describe("Proposed monthly homeowner's insurance, plus any supplemental property insurance (flood, wind)"),
+  monthly_mi: money.describe("Proposed monthly mortgage insurance (PMI, FHA MIP, or USDA annual fee)"),
+  monthly_hoa: money.describe("Proposed monthly association / HOA / condo / project dues"),
+  monthly_other: money.describe("Any other proposed monthly housing cost not in the four fields above (e.g. ground rent, special assessments). Null if none"),
+  monthly_escrow: money.describe("Total of the proposed monthly housing costs other than principal and interest, only if the application gives one total and no breakdown; otherwise null"),
   cash_to_close: money.describe("Cash from the borrower at closing, if stated. Null if the borrower receives cash"),
   occupancy: z.enum(["Primary residence", "Second home", "Investment property", "FHA secondary residence"]).nullable(),
   lender_loan_number: z.string().nullable().describe("Lender loan number / Universal Loan Identifier, if shown"),
-  review_notes: z.array(z.string()).describe("Short notes on anything uncertain: unsigned or draft application, conflicting numbers, handwritten changes, how monthly_escrow was added up. No personal identifiers."),
+  review_notes: z.array(z.string()).describe("Short notes on anything uncertain: unsigned or draft application, conflicting numbers, handwritten changes, how the monthly housing costs were split or added up. No personal identifiers."),
 });
 export type UrlaFields = z.infer<typeof UrlaFields>;
 
@@ -96,6 +101,11 @@ export function scrub(f: UrlaFields): UrlaFields {
     interest_rate: amount(f.interest_rate, 30),
     loan_amount: amount(f.loan_amount),
     purchase_price: amount(f.purchase_price),
+    monthly_taxes: amount(f.monthly_taxes),
+    monthly_insurance: amount(f.monthly_insurance),
+    monthly_mi: amount(f.monthly_mi),
+    monthly_hoa: amount(f.monthly_hoa),
+    monthly_other: amount(f.monthly_other),
     monthly_escrow: amount(f.monthly_escrow),
     cash_to_close: amount(f.cash_to_close),
     lender_loan_number: clean(f.lender_loan_number, 60),
@@ -108,6 +118,13 @@ export function programLabel(f: Pick<UrlaFields, "mortgage_type" | "amortization
   const term = f.term_months ? (f.term_months % 12 === 0 ? `${f.term_months / 12}-yr` : `${f.term_months}-mo`) : "";
   const type = f.mortgage_type && f.mortgage_type !== "Other" ? (f.mortgage_type === "Conventional" ? "conventional" : f.mortgage_type) : "";
   return [term, f.amortization === "ARM" ? "ARM" : f.amortization === "Fixed" ? "fixed" : "", type].filter(Boolean).join(" ");
+}
+
+/** What goes in the loan's "other housing costs": the "other" line, or the single total when the application had no breakdown.
+ *  Readings saved before the itemized fields existed only have the total. */
+export function urlaOther(f: Partial<Pick<UrlaFields, "monthly_taxes" | "monthly_insurance" | "monthly_mi" | "monthly_hoa" | "monthly_other" | "monthly_escrow">>) {
+  const itemized = [f.monthly_taxes, f.monthly_insurance, f.monthly_mi, f.monthly_hoa].some((n) => n != null);
+  return f.monthly_other ?? (itemized ? null : f.monthly_escrow ?? null);
 }
 
 /** Loan purpose as the portal stores it. */

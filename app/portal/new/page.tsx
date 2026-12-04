@@ -3,7 +3,7 @@ import { ErrorBanner, Footer, Header } from "@/components/chrome";
 import { SubmitButton } from "@/components/submit-button";
 import { requireUser } from "@/lib/auth";
 import { DEFAULT_MILESTONES, newLoanUrlaReview } from "@/lib/loans";
-import { portalPurpose, programLabel } from "@/lib/urla";
+import { portalPurpose, programLabel, urlaOther } from "@/lib/urla";
 import { createLoan, discardNewLoanUrla, readUrlaForNewLoan } from "../actions";
 
 export const dynamic = "force-dynamic";
@@ -81,7 +81,11 @@ export default async function NewLoan({ searchParams }: { searchParams: Promise<
                 <label>Loan amount<input name="loan_amount" inputMode="decimal" defaultValue={v(t.loan_amount)} /></label>
                 <label>Interest rate (%)<input name="interest_rate" inputMode="decimal" defaultValue={v(t.interest_rate)} /></label>
                 <label>Term (months)<input name="term_months" inputMode="numeric" defaultValue={v(t.term_months)} /></label>
-                <label>Monthly taxes, insurance, HOA, MI<input name="est_escrow" inputMode="decimal" defaultValue={v(t.monthly_escrow)} /></label>
+                <label>Property taxes / mo<input name="monthly_taxes" inputMode="decimal" defaultValue={v(t.monthly_taxes)} /></label>
+                <label>Homeowners insurance / mo<input name="monthly_insurance" inputMode="decimal" defaultValue={v(t.monthly_insurance)} /></label>
+                <label>Mortgage insurance / mo<input name="monthly_mi" inputMode="decimal" defaultValue={v(t.monthly_mi)} /></label>
+                <label>HOA dues / mo<input name="monthly_hoa" inputMode="decimal" defaultValue={v(t.monthly_hoa)} /></label>
+                <label>Other housing costs / mo<input name="est_escrow" inputMode="decimal" defaultValue={v(urlaOther(t))} /></label>
                 <label>Est. cash to close<input name="cash_to_close" inputMode="decimal" defaultValue={v(t.cash_to_close)} /></label>
               </div>
             )}

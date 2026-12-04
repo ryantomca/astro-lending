@@ -7,7 +7,7 @@ import { CONDITION_CATEGORIES, borrowerNames, getLoanBundle, pendingContractRevi
 import * as A from "../../actions";
 import { SubmitButton } from "@/components/submit-button";
 import { CopyButton } from "@/components/copy-button";
-import { portalPurpose, programLabel } from "@/lib/urla";
+import { portalPurpose, programLabel, urlaOther } from "@/lib/urla";
 
 export const dynamic = "force-dynamic";
 // Reading a purchase agreement or 1003 can take up to a minute or two.
@@ -203,12 +203,24 @@ function TermsEditor({ loan, Hidden }: { loan: Loan; Hidden: HiddenT }) {
           {f("apr", "APR (%)", { inputMode: "decimal" })}
           {f("term_months", "Term (months)", { inputMode: "numeric", placeholder: "360" })}
           {f("points", "Points", { inputMode: "decimal" })}
-          {f("est_escrow", "Monthly taxes, ins., HOA, MI ($)", { inputMode: "decimal" })}
-          {f("cash_to_close", "Est. cash to close ($)", { inputMode: "decimal" })}
-          {f("earnest_money", "Earnest money ($)", { inputMode: "decimal" })}
-          {f("seller_credit", "Seller credit ($)", { inputMode: "decimal" })}
           {f("rate_lock_expires", "Rate lock expires", { type: "date" })}
           {f("est_closing", "Est. closing date", { type: "date" })}
+        </div>
+        <h3 style={{ marginTop: 8 }}>Monthly payment</h3>
+        <p className="small mut" style={{ margin: 0 }}>Principal &amp; interest is calculated from loan amount, rate, and term. Leave a line blank to hide it.</p>
+        <div className="grid">
+          {f("monthly_taxes", "Property taxes / mo ($)", { inputMode: "decimal" })}
+          {f("monthly_insurance", "Homeowners insurance / mo ($)", { inputMode: "decimal" })}
+          {f("monthly_mi", "Mortgage insurance (PMI/MIP) / mo ($)", { inputMode: "decimal" })}
+          {f("monthly_hoa", "HOA dues / mo ($)", { inputMode: "decimal" })}
+          {f("est_escrow", "Other housing costs / mo ($)", { inputMode: "decimal", title: "Anything not itemized above, or one combined amount if you don't itemize" })}
+        </div>
+        <h3 style={{ marginTop: 8 }}>Cash to close</h3>
+        <div className="grid">
+          {f("closing_costs", "Est. closing costs ($)", { inputMode: "decimal" })}
+          {f("earnest_money", "Earnest money ($)", { inputMode: "decimal" })}
+          {f("seller_credit", "Seller credit ($)", { inputMode: "decimal" })}
+          {f("cash_to_close", "Est. cash to close ($)", { inputMode: "decimal" })}
         </div>
         <h3 style={{ marginTop: 8 }}>Pre-approval letter</h3>
         <div className="grid">
@@ -218,7 +230,7 @@ function TermsEditor({ loan, Hidden }: { loan: Loan; Hidden: HiddenT }) {
         </div>
         <label>Extra conditions on the letter (one per line, optional)<textarea name="preapproval_terms" defaultValue={loan.preapproval_terms} maxLength={1000} /></label>
         <label>Note shown to the client<textarea name="notes" defaultValue={loan.notes} maxLength={2000} /></label>
-        <p className="small mut" style={{ margin: 0 }}>Monthly principal &amp; interest is calculated from loan amount, rate, and term. Don&apos;t enter SSNs, dates of birth, or account numbers.</p>
+        <p className="small mut" style={{ margin: 0 }}>Don&apos;t enter SSNs, dates of birth, or account numbers.</p>
         <div><button className="btn sm">Save terms</button></div>
       </form>
     </details>
@@ -443,7 +455,11 @@ function UrlaReviewForm({ review, members, Hidden }: { review: UrlaReview; membe
           {row("loan_amount", "Loan amount", t.loan_amount, { money: true })}
           {row("interest_rate", "Interest rate (%)", t.interest_rate, { money: true })}
           {row("term_months", "Term (months)", t.term_months, { money: true })}
-          {row("est_escrow", "Monthly taxes, insurance, HOA, MI", t.monthly_escrow, { money: true })}
+          {row("monthly_taxes", "Property taxes / mo", t.monthly_taxes, { money: true })}
+          {row("monthly_insurance", "Homeowners insurance / mo", t.monthly_insurance, { money: true })}
+          {row("monthly_mi", "Mortgage insurance / mo", t.monthly_mi, { money: true })}
+          {row("monthly_hoa", "HOA dues / mo", t.monthly_hoa, { money: true })}
+          {row("est_escrow", "Other housing costs / mo", urlaOther(t), { money: true })}
           {row("cash_to_close", "Est. cash to close", t.cash_to_close, { money: true })}
         </div>
         <div className="row">

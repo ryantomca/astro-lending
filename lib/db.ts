@@ -126,6 +126,12 @@ const SCHEMA = [
      created_by text not null,
      created_at timestamptz not null default now())`,
   `create index if not exists urla_reviews_loan on urla_reviews(loan_id, created_at)`,
+  // Itemized monthly housing payment (PITI) and closing costs. est_escrow stays as "other" (or one combined amount on older loans).
+  `alter table loans add column if not exists monthly_taxes numeric`,
+  `alter table loans add column if not exists monthly_insurance numeric`,
+  `alter table loans add column if not exists monthly_mi numeric`,
+  `alter table loans add column if not exists monthly_hoa numeric`,
+  `alter table loans add column if not exists closing_costs numeric`,
 ];
 
 export async function db(): Promise<Sql> {

@@ -44,8 +44,8 @@ Only emails listed in `AGENT_EMAILS`, or added to a loan by an agent, can sign i
   and corrects everything before it is applied; the PDF is sent to the Anthropic API for reading and is not stored.
 - **1003 reader** (agents only): on *Add a client loan*, upload the borrower's URLA / 1003 (PDF or MISMO 3.x XML) to fill in
   the new-loan form, or use *Update this loan from a 1003* on a loan page. Claude (`lib/urla.ts`) reads borrower and
-  co-borrower names and emails, property address, purpose, program, price, loan amount, rate, term, monthly escrow and
-  cash to close. The agent reviews every field before it is saved. The file is not stored. SSNs, dates of birth, income,
+  co-borrower names and emails, property address, purpose, program, price, loan amount, rate, term, the monthly housing costs
+  (taxes, insurance, mortgage insurance, HOA, other) and cash to close. The agent reviews every field before it is saved. The file is not stored. SSNs, dates of birth, income,
   assets, liabilities, employment, declarations and demographics are not extracted or saved; MISMO XML has those sections
   removed before anything is sent. Unapplied readings are deleted after 3 days. Fannie Mae 3.2 (.fnm) isn't supported.
   **Corva compliance should approve sending 1003s to the Anthropic API before this is used with real applications.**

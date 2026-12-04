@@ -15,6 +15,8 @@ export type Loan = {
   preapproval_max: number | null; preapproval_down_pct: number | null; preapproval_expires: string | null; preapproval_terms: string;
   summary: string; earnest_money: number | null; seller_credit: number | null;
   co_borrower_name: string;
+  monthly_taxes: number | null; monthly_insurance: number | null; monthly_mi: number | null; monthly_hoa: number | null;
+  closing_costs: number | null;
 };
 export type Milestone = { id: string; position: number; label: string; status: "todo" | "current" | "done"; done_on: string | null; due_on: string | null; note: string };
 export type Condition = { id: string; description: string; category: string; status: "outstanding" | "submitted" | "cleared"; note: string; updated_at: string };
@@ -23,7 +25,8 @@ export type Member = { email: string; name: string; role: Role };
 export const DEFAULT_MILESTONES = ["Pre-qualification", "Pre-approval", "Offer accepted", "Conditionally approved", "Approved", "Funded"];
 export const CONDITION_CATEGORIES = ["Prior to approval", "Prior to docs", "Prior to funding", "At closing"];
 
-const NUM_COLS = ["purchase_price", "loan_amount", "interest_rate", "apr", "points", "est_escrow", "cash_to_close", "preapproval_max", "preapproval_down_pct", "earnest_money", "seller_credit"] as const;
+const NUM_COLS = ["purchase_price", "loan_amount", "interest_rate", "apr", "points", "est_escrow", "cash_to_close", "preapproval_max", "preapproval_down_pct", "earnest_money", "seller_credit",
+  "monthly_taxes", "monthly_insurance", "monthly_mi", "monthly_hoa", "closing_costs"] as const;
 
 function shape<T extends Record<string, any>>(r: Record<string, any>): T {
   const o: Record<string, any> = { ...r };
