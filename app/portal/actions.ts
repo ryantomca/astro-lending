@@ -1,12 +1,12 @@
 "use server";
 // Every change made from the portal goes through these actions. Each one checks, on the server,
 // that the signed-in person is an agent on that loan before it changes anything.
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser, isEmail, normEmail, type User } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { esc, portalLink, sendEmail } from "@/lib/email";
+import { esc, portalLink, sendEmail, siteUrl } from "@/lib/email";
 import { FormError, date, num, oneOf, text } from "@/lib/form";
 import { CONDITION_CATEGORIES, DEFAULT_MILESTONES, audit, roleOn } from "@/lib/loans";
 import { ContractReadError, readPurchaseAgreement } from "@/lib/contract";
@@ -48,23 +48,31 @@ export async function createLoan(fd: FormData) {
     const borrower = text(fd, "borrower_name", 120, true);
     const clientEmail = normEmail(fd.get("client_email"));
     if (clientEmail && !isEmail(clientEmail)) throw new FormError("email");
+    const coName = text(fd, "co_borrower_name", 120);
+    const coEmail = normEmail(fd.get("co_borrower_email"));
+    if (coEmail && !isEmail(coEmail)) throw new FormError("email");
+    if (coEmail && !coName) throw new FormError("coname");
     const address = text(fd, "property_address", 200);
     const program = text(fd, "loan_program", 80);
     const purpose = oneOf(fd, "loan_purpose", ["Purchase", "Refinance", "Cash-out refinance", "HELOC"] as const, "Purchase");
     id = randomUUID();
     const sql = await db();
     await sql.transaction([
-      sql`insert into loans (id, borrower_name, property_address, loan_program, loan_purpose, created_by)
-          values (${id}, ${borrower}, ${address}, ${program}, ${purpose}, ${user.email})`,
+      sql`insert into loans (id, borrower_name, co_borrower_name, property_address, loan_program, loan_purpose, created_by)
+          values (${id}, ${borrower}, ${coName}, ${address}, ${program}, ${purpose}, ${user.email})`,
       sql`insert into loan_members (loan_id, email, role) values (${id}, ${user.email}, 'agent')`,
       ...(clientEmail && clientEmail !== user.email
         ? [sql`insert into loan_members (loan_id, email, name, role) values (${id}, ${clientEmail}, ${borrower}, 'client')`]
+        : []),
+      ...(coEmail && coEmail !== user.email && coEmail !== clientEmail
+        ? [sql`insert into loan_members (loan_id, email, name, role) values (${id}, ${coEmail}, ${coName}, 'client')`]
         : []),
       ...DEFAULT_MILESTONES.map((label, i) =>
         sql`insert into milestones (id, loan_id, position, label, status) values (${randomUUID()}, ${id}, ${i}, ${label}, ${i === 0 ? "current" : "todo"})`),
     ]);
     await audit(id, user.email, "Created loan");
     if (clientEmail && fd.get("send_invite") === "on") await invite(clientEmail, "client");
+    if (coEmail && coEmail !== clientEmail && fd.get("send_invite") === "on") await invite(coEmail, "client");
   } catch (e) {
     if (e instanceof FormError) redirect(`/portal/new?e=${e.message}`);
     throw e;
@@ -76,6 +84,7 @@ export async function updateTerms(fd: FormData) {
   await change(fd, async (user, loanId) => {
     const v = {
       borrower_name: text(fd, "borrower_name", 120, true),
+      co_borrower_name: text(fd, "co_borrower_name", 120),
       property_address: text(fd, "property_address", 200),
       loan_program: text(fd, "loan_program", 80),
       loan_purpose: text(fd, "loan_purpose", 40),
@@ -96,7 +105,7 @@ export async function updateTerms(fd: FormData) {
       preapproval_terms: text(fd, "preapproval_terms", 1000),
     };
     const sql = await db();
-    await sql`update loans set borrower_name = ${v.borrower_name}, property_address = ${v.property_address},
+    await sql`update loans set borrower_name = ${v.borrower_name}, co_borrower_name = ${v.co_borrower_name}, property_address = ${v.property_address},
       loan_program = ${v.loan_program}, loan_purpose = ${v.loan_purpose}, purchase_price = ${v.purchase_price},
       loan_amount = ${v.loan_amount}, interest_rate = ${v.interest_rate}, apr = ${v.apr},
       term_months = ${v.term_months == null ? null : Math.round(v.term_months)}, points = ${v.points},
@@ -347,5 +356,47 @@ export async function applyContract(fd: FormData) {
     await sql`update contract_reviews set applied_at = now() where id = ${reviewId}`;
     await sql`update loans set updated_at = now() where id = ${loanId}`;
     await audit(loanId, user.email, "Applied purchase agreement terms to the loan");
+  });
+}
+
+// ---- Share links (view the loan without signing in) ----
+
+const SHARE_DAYS = { "7": 7, "30": 30, "90": 90, never: null } as const;
+
+export async function createShareLink(fd: FormData) {
+  await change(fd, async (user, loanId) => {
+    const label = text(fd, "label", 80);
+    const audience = oneOf(fd, "audience", ["borrower", "agent"] as const, "borrower");
+    const days = SHARE_DAYS[oneOf(fd, "expires", ["7", "30", "90", "never"] as const, "30")];
+    const showTerms = fd.get("show_terms") === "on";
+    const email = normEmail(fd.get("email"));
+    if (email && !isEmail(email)) throw new FormError("email");
+    const token = randomBytes(32).toString("base64url"); // 256 random bits: can't be guessed
+    const sql = await db();
+    await sql`insert into share_links (id, loan_id, token, label, audience, show_terms, created_by, expires_at)
+              values (${randomUUID()}, ${loanId}, ${token}, ${label}, ${audience}, ${showTerms}, ${user.email},
+                      ${days == null ? null : new Date(Date.now() + days * 86400_000).toISOString()})`;
+    const who = label || (audience === "agent" ? "an agent" : "the borrower");
+    await audit(loanId, user.email, `Created a view-only share link for ${who}${days ? ` (expires in ${days} days)` : " (no expiry)"}`);
+    if (email) {
+      const url = `${siteUrl()}/share/${token}`;
+      await sendEmail(email, "View your loan progress", [
+        audience === "agent"
+          ? "You&#39;ve been sent a view-only link to follow a loan&#39;s progress with Astro Lending."
+          : "Your loan officer sent you a view-only link to follow your loan&#39;s progress, terms, and any underwriting conditions.",
+        `Open it here (no sign-in needed): <a href="${esc(url)}">${esc(url)}</a>`,
+        "Please don&#39;t forward this link. Anyone who has it can view the loan.",
+      ]);
+      await audit(loanId, user.email, `Emailed the share link to ${email}`);
+    }
+  });
+}
+
+export async function revokeShareLink(fd: FormData) {
+  await change(fd, async (user, loanId) => {
+    const sql = await db();
+    const rows = await sql`update share_links set revoked_at = now() where id = ${String(fd.get("id"))} and loan_id = ${loanId}
+                           and revoked_at is null returning label`;
+    if (rows[0]) await audit(loanId, user.email, `Revoked share link${rows[0].label ? ` for ${rows[0].label}` : ""}`);
   });
 }

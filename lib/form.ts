@@ -39,6 +39,7 @@ export const ERRORS: Record<string, string> = {
   number: "One of the numbers isn't valid.",
   date: "One of the dates isn't valid.",
   email: "Please enter a valid email address.",
+  coname: "Please enter the co-borrower's name along with their email.",
   self: "You can't remove yourself from a loan.",
   overmax: "That purchase price is above the maximum pre-approval amount. Please enter a lower price.",
   noletter: "Pre-approval letters aren't available for this loan yet. Your loan officer needs to set the maximum amount first.",

@@ -21,6 +21,13 @@ export default async function NewLoan({ searchParams }: { searchParams: Promise<
           <form action={createLoan} className="stack">
             <label>Borrower name *<input name="borrower_name" required maxLength={120} /></label>
             <label>Borrower email (they sign in with this)<input name="client_email" type="email" maxLength={254} /></label>
+            <details>
+              <summary>Add a co-borrower (optional)</summary>
+              <div className="grid">
+                <label>Co-borrower name<input name="co_borrower_name" maxLength={120} /></label>
+                <label>Co-borrower email (optional, gives them their own sign-in)<input name="co_borrower_email" type="email" maxLength={254} /></label>
+              </div>
+            </details>
             <label>Property address<input name="property_address" maxLength={200} placeholder="Can be added later" /></label>
             <div className="grid">
               <label>Purpose
@@ -28,7 +35,7 @@ export default async function NewLoan({ searchParams }: { searchParams: Promise<
               </label>
               <label>Program<input name="loan_program" maxLength={80} placeholder="e.g. 30-yr fixed conventional" /></label>
             </div>
-            <label className="check"><input type="checkbox" name="send_invite" defaultChecked /> Email the borrower an invitation to the portal</label>
+            <label className="check"><input type="checkbox" name="send_invite" defaultChecked /> Email the borrower (and co-borrower) an invitation to the portal</label>
             <p className="small mut" style={{ margin: 0 }}>The tracker starts with: {DEFAULT_MILESTONES.join(" → ")}. You can rename, reorder, add, or remove steps afterwards.</p>
             <p className="note" style={{ margin: 0 }}>Never enter Social Security numbers, dates of birth, or bank/account numbers in the portal.</p>
             <div><button className="btn">Create loan</button></div>

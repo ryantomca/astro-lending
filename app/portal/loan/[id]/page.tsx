@@ -1,16 +1,16 @@
 import { notFound } from "next/navigation";
-import { ErrorBanner, Footer, Header, day, money, pct } from "@/components/chrome";
+import { ErrorBanner, Footer, Header, day, money } from "@/components/chrome";
+import { ConditionItem, Terms, Tracker } from "@/components/loan-view";
 import { requireUser } from "@/lib/auth";
-import { CONDITION_CATEGORIES, getLoanBundle, monthlyPI, pendingContractReview, recentActivity, roleOn, type Condition, type ContractReview, type Loan, type Milestone } from "@/lib/loans";
+import { siteUrl } from "@/lib/email";
+import { CONDITION_CATEGORIES, borrowerNames, getLoanBundle, pendingContractReview, recentActivity, roleOn, shareLinksFor, type Condition, type ContractReview, type Loan, type Milestone, type ShareLink } from "@/lib/loans";
 import * as A from "../../actions";
 import { SubmitButton } from "@/components/submit-button";
+import { CopyButton } from "@/components/copy-button";
 
 export const dynamic = "force-dynamic";
 // Reading a purchase agreement can take up to a minute or two.
 export const maxDuration = 180;
-
-const STATUS_LABEL = { todo: "Not started", current: "In progress", done: "Done" } as const;
-const COND_LABEL = { outstanding: "Needed", submitted: "Submitted, under review", cleared: "Cleared" } as const;
 
 export default async function LoanPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ e?: string }> }) {
   const user = await requireUser();
@@ -25,6 +25,7 @@ export default async function LoanPage({ params, searchParams }: { params: Promi
   const isAgent = role === "agent";
   const activity = isAgent ? await recentActivity(id) : [];
   const review = isAgent ? await pendingContractReview(id) : null;
+  const links = isAgent ? await shareLinksFor(id) : [];
   const Hidden = ({ section }: { section: string }) => (<><input type="hidden" name="loanId" value={id} /><input type="hidden" name="section" value={section} /></>);
 
   return (
@@ -32,8 +33,9 @@ export default async function LoanPage({ params, searchParams }: { params: Promi
       <Header email={user.email} />
       <main id="top">
         <p className="small"><a href="/portal">← {isAgent ? "All clients" : "Your loans"}</a></p>
-        <h1>{isAgent ? loan.borrower_name : loan.property_address || "Your loan"}</h1>
+        <h1>{isAgent ? borrowerNames(loan) : loan.property_address || "Your loan"}</h1>
         <p className="mut">{[isAgent ? loan.property_address : "", loan.loan_purpose, loan.loan_program].filter(Boolean).join(" · ")}{loan.archived && " · Archived"}</p>
+        {!isAgent && loan.co_borrower_name && <p className="small mut" style={{ marginTop: -8 }}>Borrowers: {borrowerNames(loan)}</p>}
         <ErrorBanner code={e} />
 
         {(loan.summary || isAgent) && (
@@ -115,6 +117,8 @@ export default async function LoanPage({ params, searchParams }: { params: Promi
           </section>
         )}
 
+        {isAgent && <ShareSection loanId={id} links={links} Hidden={Hidden} />}
+
         {isAgent && (
           <section id="activity">
             <h2>Recent activity</h2>
@@ -135,24 +139,6 @@ export default async function LoanPage({ params, searchParams }: { params: Promi
       </main>
       <Footer />
     </>
-  );
-}
-
-function Tracker({ milestones }: { milestones: Milestone[] }) {
-  const today = new Date().toISOString().slice(0, 10);
-  if (!milestones.length) return <p className="mut">No milestones yet.</p>;
-  return (
-    <ol className="track">
-      {milestones.map((m, i) => (
-        <li key={m.id} className={m.status} aria-current={m.status === "current" ? "step" : undefined}>
-          <span className="dot">{m.status === "done" ? "✓" : i + 1}</span>
-          <b>{m.label}</b>
-          <small>{m.status === "done" ? day(m.done_on) : STATUS_LABEL[m.status]}</small>
-          {m.status !== "done" && m.due_on && <small className={m.due_on < today ? "overdue" : "due"}>Due {day(m.due_on)}</small>}
-          {m.note && <small style={{ marginTop: 4 }}>{m.note}</small>}
-        </li>
-      ))}
-    </ol>
   );
 }
 
@@ -193,35 +179,6 @@ function MilestoneEditor({ milestones, Hidden }: { milestones: Milestone[]; Hidd
   );
 }
 
-function Terms({ loan }: { loan: Loan }) {
-  const pi = monthlyPI(loan.loan_amount, loan.interest_rate, loan.term_months);
-  const total = pi != null ? pi + (loan.est_escrow ?? 0) : null;
-  const ltv = loan.loan_amount && loan.purchase_price ? (loan.loan_amount / loan.purchase_price) * 100 : null;
-  const cells: [string, string, boolean?][] = [
-    ["Est. monthly payment", money(total, true), true],
-    ["Principal & interest", money(pi, true)],
-    ["Taxes, insurance, HOA, MI", money(loan.est_escrow, true)],
-    ["Loan amount", money(loan.loan_amount)],
-    ["Purchase price / value", money(loan.purchase_price)],
-    ["Down payment", loan.purchase_price && loan.loan_amount ? money(loan.purchase_price - loan.loan_amount) : "—"],
-    ["Loan-to-value", ltv == null ? "—" : `${ltv.toFixed(1)}%`],
-    ["Interest rate", pct(loan.interest_rate)],
-    ["APR", pct(loan.apr)],
-    ["Term", loan.term_months ? (loan.term_months % 12 === 0 ? `${loan.term_months / 12} years` : `${loan.term_months} months`) : "—"],
-    ["Points", loan.points == null ? "—" : String(loan.points)],
-    ["Est. cash to close", money(loan.cash_to_close)],
-    ["Earnest money", money(loan.earnest_money)],
-    ["Seller credit", money(loan.seller_credit)],
-    ["Rate lock expires", day(loan.rate_lock_expires)],
-    ["Est. closing date", day(loan.est_closing)],
-  ];
-  return (
-    <dl className="terms" style={{ margin: 0 }}>
-      {cells.map(([k, v, hl]) => <div key={k} className={hl ? "hl" : ""}><dt>{k}</dt><dd>{v}</dd></div>)}
-    </dl>
-  );
-}
-
 function TermsEditor({ loan, Hidden }: { loan: Loan; Hidden: HiddenT }) {
   const f = (name: keyof Loan, label: string, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
     <label>{label}<input name={name} defaultValue={(loan[name] as string | number | null) ?? ""} {...extra} /></label>
@@ -233,6 +190,7 @@ function TermsEditor({ loan, Hidden }: { loan: Loan; Hidden: HiddenT }) {
         <Hidden section="terms" />
         <div className="grid">
           {f("borrower_name", "Borrower name *", { required: true, maxLength: 120 })}
+          {f("co_borrower_name", "Co-borrower name", { maxLength: 120, placeholder: "Optional" })}
           {f("property_address", "Property address", { maxLength: 200 })}
           {f("loan_purpose", "Purpose", { maxLength: 40 })}
           {f("loan_program", "Program", { maxLength: 80 })}
@@ -287,13 +245,7 @@ function Conditions({ conditions, isAgent, Hidden }: { conditions: Condition[]; 
             </div>
           </form>
         ) : (
-          <div key={c.id} className={`cond ${c.status}`}>
-            <div className="row" style={{ justifyContent: "space-between" }}>
-              <span className="desc">{c.description}</span>
-              <span className={`pill ${c.status}`}>{COND_LABEL[c.status]}</span>
-            </div>
-            <div className="small mut">{c.category}{c.note && ` · ${c.note}`}</div>
-          </div>
+          <ConditionItem key={c.id} c={c} />
         ),
       )}
       {isAgent && (
@@ -414,5 +366,67 @@ function ContractReviewForm({ review, Hidden }: { review: ContractReview; Hidden
         </div>
       </form>
     </div>
+  );
+}
+
+function ShareSection({ loanId, links, Hidden }: { loanId: string; links: ShareLink[]; Hidden: HiddenT }) {
+  const now = new Date().toISOString();
+  const state = (l: ShareLink) => (l.revoked_at ? "Revoked" : l.expires_at && l.expires_at < now ? "Expired" : "Active");
+  const when = (s: string | null) => (s ? new Date(s).toLocaleString("en-US", { timeZone: "America/Los_Angeles", dateStyle: "medium", timeStyle: "short" }) : "—");
+  return (
+    <section id="share">
+      <h2>Share links</h2>
+      <p className="mut small">Anyone with a link can view this loan&apos;s progress, conditions, and (if you allow it) loan terms without signing in. Links are view only:
+        they can&apos;t change anything, download pre-approval letters, or see who else is on the loan. Only send a link to the person it&apos;s for, and revoke it when it&apos;s no longer needed.</p>
+      <div className="panel">
+        {links.length === 0 ? <p className="mut" style={{ margin: 0 }}>No links yet.</p> : (
+          <div style={{ overflowX: "auto" }}>
+            <table>
+              <thead><tr><th>For</th><th>Link</th><th>Status</th><th>Views</th><th></th></tr></thead>
+              <tbody>
+                {links.map((l) => {
+                  const st = state(l);
+                  return (
+                    <tr key={l.id}>
+                      <td><b>{l.label || (l.audience === "agent" ? "Agent" : "Borrower")}</b>
+                        <div className="small mut">{l.audience === "agent" ? "Agent" : "Borrower"} · {l.show_terms ? "with loan terms" : "no loan terms"}</div></td>
+                      <td style={{ minWidth: "16em" }}>{st === "Active"
+                        ? <div className="row" style={{ flexWrap: "nowrap", gap: 6 }}>
+                            <input readOnly value={`${siteUrl()}/share/${l.token}`} aria-label="Share link" className="small" style={{ minHeight: 36 }} />
+                            <CopyButton value={`${siteUrl()}/share/${l.token}`} />
+                          </div>
+                        : <span className="mut small">—</span>}</td>
+                      <td className="small">{st}{st === "Active" && <div className="mut">{l.expires_at ? `Until ${when(l.expires_at)}` : "No expiry"}</div>}</td>
+                      <td className="small">{l.view_count}{l.last_viewed_at && <div className="mut">Last {when(l.last_viewed_at)}</div>}</td>
+                      <td style={{ textAlign: "right" }}>{st === "Active" && (
+                        <form action={A.revokeShareLink}><Hidden section="share" /><input type="hidden" name="id" value={l.id} /><button className="btn danger sm">Revoke</button></form>
+                      )}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <details open={links.length === 0}>
+          <summary>Create a link</summary>
+          <form action={A.createShareLink} className="stack">
+            <Hidden section="share" />
+            <div className="grid">
+              <label>Who it&apos;s for<input name="label" maxLength={80} placeholder="e.g. Jane Smith, buyer's agent" /></label>
+              <label>Type
+                <select name="audience"><option value="borrower">Borrower / co-borrower</option><option value="agent">Real estate agent</option></select>
+              </label>
+              <label>Expires
+                <select name="expires" defaultValue="30"><option value="7">In 7 days</option><option value="30">In 30 days</option><option value="90">In 90 days</option><option value="never">Never (until revoked)</option></select>
+              </label>
+              <label>Email it to (optional)<input name="email" type="email" maxLength={254} /></label>
+            </div>
+            <label className="check"><input type="checkbox" name="show_terms" defaultChecked /> Show loan terms and payment (untick to show only progress, closing date and conditions)</label>
+            <div><button className="btn sm">Create link</button></div>
+          </form>
+        </details>
+      </div>
+    </section>
   );
 }

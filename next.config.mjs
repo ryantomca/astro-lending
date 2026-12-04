@@ -19,6 +19,8 @@ export default {
       { source: "/login", headers: portalHeaders },
       { source: "/portal", headers: portalHeaders },
       { source: "/portal/:path*", headers: portalHeaders },
+      // View-only share links carry a secret in the URL: never send it on to other sites.
+      { source: "/share/:path*", headers: [...portalHeaders.filter((h) => h.key !== "Referrer-Policy"), { key: "Referrer-Policy", value: "no-referrer" }] },
     ];
   },
 };

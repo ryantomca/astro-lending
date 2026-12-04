@@ -3,7 +3,7 @@
 import { currentUser } from "@/lib/auth";
 import { FormError, num, text } from "@/lib/form";
 import { buildLetter } from "@/lib/letter";
-import { audit, getLoanBundle, roleOn } from "@/lib/loans";
+import { audit, borrowerNames, getLoanBundle, roleOn } from "@/lib/loans";
 
 export const dynamic = "force-dynamic";
 
@@ -42,7 +42,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const downPct = loan.preapproval_down_pct ?? 20;
   const loanAmount = Math.round(price * (1 - downPct / 100));
   const pdf = await buildLetter({
-    borrower: loan.borrower_name, property: property || loan.property_address, price, loanAmount, downPct,
+    borrower: borrowerNames(loan), property: property || loan.property_address, price, loanAmount, downPct,
     program: loan.loan_program, purpose: loan.loan_purpose, expires: loan.preapproval_expires, extraConditions: loan.preapproval_terms,
   });
   await audit(id, user.email, `Generated pre-approval letter at $${price.toLocaleString("en-US")}`);

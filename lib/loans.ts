@@ -14,6 +14,7 @@ export type Loan = {
   updated_at: string;
   preapproval_max: number | null; preapproval_down_pct: number | null; preapproval_expires: string | null; preapproval_terms: string;
   summary: string; earnest_money: number | null; seller_credit: number | null;
+  co_borrower_name: string;
 };
 export type Milestone = { id: string; position: number; label: string; status: "todo" | "current" | "done"; done_on: string | null; due_on: string | null; note: string };
 export type Condition = { id: string; description: string; category: string; status: "outstanding" | "submitted" | "cleared"; note: string; updated_at: string };
@@ -40,10 +41,14 @@ export async function roleOn(user: User, loanId: string): Promise<Role | null> {
   return (rows[0]?.role as Role) ?? null;
 }
 
+/** "Jane Doe and John Doe" when there is a co-borrower, otherwise just the borrower. */
+export const borrowerNames = (l: Pick<Loan, "borrower_name" | "co_borrower_name">) =>
+  l.co_borrower_name ? `${l.borrower_name} and ${l.co_borrower_name}` : l.borrower_name;
+
 export async function listLoansFor(user: User) {
   const sql = await db();
   const rows = await sql`
-    select l.id, l.borrower_name, l.property_address, l.loan_program, l.est_closing, l.archived, l.updated_at, m.role,
+    select l.id, l.borrower_name, l.co_borrower_name, l.property_address, l.loan_program, l.est_closing, l.archived, l.updated_at, m.role,
       (select label from milestones s where s.loan_id = l.id and s.status = 'current' order by position limit 1) as current_step,
       (select label from milestones s where s.loan_id = l.id and s.status = 'done' order by position desc limit 1) as last_done,
       (select count(*)::int from conditions c where c.loan_id = l.id and c.status <> 'cleared') as open_conditions
@@ -96,4 +101,39 @@ export async function pendingContractReview(loanId: string): Promise<ContractRev
   const rows = await sql`select id, file_name, extracted, created_at from contract_reviews
     where loan_id = ${loanId} and applied_at is null and not discarded order by created_at desc limit 1`;
   return (rows[0] as ContractReview) ?? null;
+}
+
+// ---- Share links ----
+
+export type ShareLink = {
+  id: string; token: string; label: string; audience: "borrower" | "agent"; show_terms: boolean;
+  created_by: string; created_at: string; expires_at: string | null; revoked_at: string | null;
+  last_viewed_at: string | null; view_count: number;
+};
+
+const iso = (v: unknown) => (v instanceof Date ? v.toISOString() : (v as string | null));
+
+/** All share links on a loan, newest first (agents only). */
+export async function shareLinksFor(loanId: string): Promise<ShareLink[]> {
+  const sql = await db();
+  const rows = await sql`select * from share_links where loan_id = ${loanId} order by revoked_at is not null, created_at desc`;
+  return rows.map((r) => ({
+    ...(r as ShareLink),
+    created_at: iso(r.created_at)!, expires_at: iso(r.expires_at), revoked_at: iso(r.revoked_at), last_viewed_at: iso(r.last_viewed_at),
+  }));
+}
+
+export const SHARE_TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
+
+/** Looks up a live share link (not revoked, not expired, loan not archived) and records the view. */
+export async function openShareLink(token: string) {
+  if (!SHARE_TOKEN_RE.test(token)) return null;
+  const sql = await db();
+  const rows = await sql`update share_links s set view_count = view_count + 1, last_viewed_at = now()
+    from loans l where s.token = ${token} and l.id = s.loan_id and s.revoked_at is null
+      and (s.expires_at is null or s.expires_at > now()) and not l.archived
+    returning s.loan_id, s.label, s.audience, s.show_terms, s.expires_at, s.view_count`;
+  const r = rows[0];
+  if (!r) return null;
+  return { loanId: r.loan_id as string, label: r.label as string, audience: r.audience as "borrower" | "agent", showTerms: !!r.show_terms, expiresAt: iso(r.expires_at), firstView: Number(r.view_count) === 1 };
 }
