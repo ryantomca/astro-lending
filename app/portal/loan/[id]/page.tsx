@@ -222,7 +222,7 @@ function TermsEditor({ loan, Hidden, open }: { loan: Loan; Hidden: HiddenT; open
         </div>
         <h3 style={{ marginTop: 8 }}>Cash to close</h3>
         <div className="grid">
-          {f("closing_costs", "Est. closing costs ($)", { inputMode: "decimal", placeholder: `Blank = ${DEFAULT_CLOSING_COST_PCT}% of loan amount` })}
+          {f("closing_costs", "Est. closing costs ($)", { inputMode: "decimal", placeholder: `Blank = ${DEFAULT_CLOSING_COST_PCT}% of price / value` })}
           {f("earnest_money", "Earnest money ($)", { inputMode: "decimal" })}
           {f("seller_credit", "Seller credit ($)", { inputMode: "decimal" })}
           {f("cash_to_close", "Est. cash to close ($)", { inputMode: "decimal" })}

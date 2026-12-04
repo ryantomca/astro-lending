@@ -23,13 +23,13 @@ export function Tracker({ milestones }: { milestones: Milestone[] }) {
   );
 }
 
-/** Closing costs are estimated at this share of the loan amount until the loan officer enters a figure. */
+/** Closing costs are estimated at this share of the purchase price (home value on a refinance) until the loan officer enters a figure. */
 export const DEFAULT_CLOSING_COST_PCT = 3.5;
 
-/** The entered closing costs, or the default estimate from the loan amount. */
-export function closingCosts(loan: Pick<Loan, "closing_costs" | "loan_amount">) {
+/** The entered closing costs, or the default estimate from the purchase price. */
+export function closingCosts(loan: Pick<Loan, "closing_costs" | "purchase_price">) {
   if (has(loan.closing_costs)) return { amount: loan.closing_costs, estimated: false };
-  if (has(loan.loan_amount) && loan.loan_amount > 0) return { amount: Math.round((loan.loan_amount * DEFAULT_CLOSING_COST_PCT) / 100), estimated: true };
+  if (has(loan.purchase_price) && loan.purchase_price > 0) return { amount: Math.round((loan.purchase_price * DEFAULT_CLOSING_COST_PCT) / 100), estimated: true };
   return null;
 }
 
@@ -93,7 +93,7 @@ export function termGroups(loan: Loan): Group[] {
   const cash: Line[] = [];
   const cc = closingCosts(loan);
   add(cash, "Down payment", down, (n) => money(n), has(loan.purchase_price) && down != null ? `${((down / loan.purchase_price) * 100).toFixed(1)}% of price` : undefined);
-  add(cash, "Est. closing costs", cc?.amount, (n) => money(n), cc?.estimated ? `Estimate: ${DEFAULT_CLOSING_COST_PCT}% of loan amount` : undefined);
+  add(cash, "Est. closing costs", cc?.amount, (n) => money(n), cc?.estimated ? `Estimate: ${DEFAULT_CLOSING_COST_PCT}% of ${purchase ? "purchase price" : "home value"}` : undefined);
   add(cash, "Earnest money", loan.earnest_money, (n) => `−${money(n)}`, "Already paid, credited at closing");
   add(cash, "Seller credit", loan.seller_credit, (n) => `−${money(n)}`);
   if (has(loan.cash_to_close)) {
