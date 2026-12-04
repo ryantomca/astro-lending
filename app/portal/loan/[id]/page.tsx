@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { ErrorBanner, Footer, Header, day, money } from "@/components/chrome";
-import { ConditionItem, Terms, Tracker } from "@/components/loan-view";
+import { ConditionItem, Terms, Tracker, missingPiti } from "@/components/loan-view";
 import { requireUser } from "@/lib/auth";
 import { siteUrl } from "@/lib/email";
 import { CONDITION_CATEGORIES, borrowerNames, getLoanBundle, pendingContractReview, pendingUrlaReview, type Member, type UrlaReview, recentActivity, roleOn, shareLinksFor, type Condition, type ContractReview, type Loan, type Milestone, type ShareLink } from "@/lib/loans";
@@ -71,7 +71,11 @@ export default async function LoanPage({ params, searchParams }: { params: Promi
           <h2>Loan terms</h2>
           <Terms loan={loan} />
           {loan.notes && <p className="note" style={{ marginTop: 12, whiteSpace: "pre-wrap" }}>{loan.notes}</p>}
-          {isAgent && <TermsEditor loan={loan} Hidden={Hidden} />}
+          {isAgent && missingPiti(loan).length > 0 && (
+            <p className="note" style={{ marginTop: 12 }}>Still to enter: <b>{missingPiti(loan).join(", ")}</b>. Add them under <b>Edit loan terms</b> → Monthly payment
+              (enter 0 for none, e.g. no HOA).{loan.est_escrow != null && " Then clear or reduce “Other housing costs” so the combined amount isn’t counted twice."}</p>
+          )}
+          {isAgent && <TermsEditor loan={loan} Hidden={Hidden} open={missingPiti(loan).length > 0} />}
         </section>
 
         <Letter loan={loan} isAgent={isAgent} />
@@ -182,15 +186,25 @@ function MilestoneEditor({ milestones, Hidden }: { milestones: Milestone[]; Hidd
   );
 }
 
-function TermsEditor({ loan, Hidden }: { loan: Loan; Hidden: HiddenT }) {
+function TermsEditor({ loan, Hidden, open }: { loan: Loan; Hidden: HiddenT; open?: boolean }) {
   const f = (name: keyof Loan, label: string, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
     <label>{label}<input name={name} defaultValue={(loan[name] as string | number | null) ?? ""} {...extra} /></label>
   );
   return (
-    <details>
+    <details open={open}>
       <summary>Edit loan terms</summary>
       <form action={A.updateTerms} className="stack">
         <Hidden section="terms" />
+        <h3 style={{ margin: 0 }}>Monthly payment</h3>
+        <p className="small mut" style={{ margin: 0 }}>Principal &amp; interest is calculated from loan amount, rate, and term below. Enter 0 for none (e.g. no HOA or no mortgage insurance); blank shows “Not entered yet”.</p>
+        <div className="grid">
+          {f("monthly_taxes", "Property taxes / mo ($)", { inputMode: "decimal" })}
+          {f("monthly_insurance", "Homeowners insurance / mo ($)", { inputMode: "decimal" })}
+          {f("monthly_mi", "Mortgage insurance (PMI/MIP) / mo ($)", { inputMode: "decimal" })}
+          {f("monthly_hoa", "HOA dues / mo ($)", { inputMode: "decimal" })}
+          {f("est_escrow", "Other housing costs / mo ($)", { inputMode: "decimal", placeholder: "Anything not listed above" })}
+        </div>
+        <h3 style={{ marginTop: 8 }}>Loan</h3>
         <div className="grid">
           {f("borrower_name", "Borrower name *", { required: true, maxLength: 120 })}
           {f("co_borrower_name", "Co-borrower name", { maxLength: 120, placeholder: "Optional" })}
@@ -205,15 +219,6 @@ function TermsEditor({ loan, Hidden }: { loan: Loan; Hidden: HiddenT }) {
           {f("points", "Points", { inputMode: "decimal" })}
           {f("rate_lock_expires", "Rate lock expires", { type: "date" })}
           {f("est_closing", "Est. closing date", { type: "date" })}
-        </div>
-        <h3 style={{ marginTop: 8 }}>Monthly payment</h3>
-        <p className="small mut" style={{ margin: 0 }}>Principal &amp; interest is calculated from loan amount, rate, and term. Leave a line blank to hide it.</p>
-        <div className="grid">
-          {f("monthly_taxes", "Property taxes / mo ($)", { inputMode: "decimal" })}
-          {f("monthly_insurance", "Homeowners insurance / mo ($)", { inputMode: "decimal" })}
-          {f("monthly_mi", "Mortgage insurance (PMI/MIP) / mo ($)", { inputMode: "decimal" })}
-          {f("monthly_hoa", "HOA dues / mo ($)", { inputMode: "decimal" })}
-          {f("est_escrow", "Other housing costs / mo ($)", { inputMode: "decimal", title: "Anything not itemized above, or one combined amount if you don't itemize" })}
         </div>
         <h3 style={{ marginTop: 8 }}>Cash to close</h3>
         <div className="grid">

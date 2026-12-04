@@ -23,7 +23,7 @@ export function Tracker({ milestones }: { milestones: Milestone[] }) {
   );
 }
 
-type Line = { label: string; value: string; note?: string; total?: boolean };
+type Line = { label: string; value: string; note?: string; total?: boolean; muted?: boolean };
 type Group = { title: string; lines: Line[] };
 
 const has = (n: number | null | undefined): n is number => n != null && Number.isFinite(n);
@@ -48,13 +48,20 @@ export function termGroups(loan: Loan): Group[] {
     if (has(n)) lines.push({ label, value: fmt(n), note });
   };
   const m$ = (n: number) => money(n, true);
-  add(monthly, "Principal & interest", pi, m$);
-  add(monthly, "Property taxes", loan.monthly_taxes, m$);
-  add(monthly, "Homeowners insurance", loan.monthly_insurance, m$);
-  add(monthly, miLabel(loan.loan_program), loan.monthly_mi, m$);
-  add(monthly, "HOA dues", loan.monthly_hoa, m$);
-  add(monthly, anyItemized ? "Other housing costs" : "Taxes, insurance, HOA & MI", loan.est_escrow, m$);
-  if (pi != null && monthly.length > 1) {
+  // Taxes, insurance, MI and HOA always get their own line so the payment is broken out the same way on every loan.
+  // 0 means "none"; blank means the loan officer hasn't entered it yet.
+  const piti = (label: string, n: number | null | undefined) =>
+    monthly.push(has(n) ? { label, value: n === 0 ? "None" : m$(n), muted: n === 0 } : { label, value: "Not entered yet", muted: true });
+  if (pi != null || housing.length) {
+    add(monthly, "Principal & interest", pi, m$);
+    piti("Property taxes", loan.monthly_taxes);
+    piti("Homeowners insurance", loan.monthly_insurance);
+    piti(miLabel(loan.loan_program), loan.monthly_mi);
+    piti("HOA dues", loan.monthly_hoa);
+    add(monthly, anyItemized ? "Other housing costs" : "Taxes, insurance, HOA & MI combined", loan.est_escrow, m$,
+      anyItemized ? undefined : "Not yet split into the lines above");
+  }
+  if (pi != null && housing.length) {
     monthly.push({ label: "Est. monthly payment", value: m$(pi + housing.reduce((a, b) => a + b, 0)), total: true });
   }
 
@@ -89,6 +96,12 @@ export function termGroups(loan: Loan): Group[] {
   ].filter((g) => g.lines.length > 0);
 }
 
+/** Which of taxes, insurance, MI and HOA the loan officer still needs to enter. */
+export function missingPiti(loan: Loan) {
+  return ([["property taxes", loan.monthly_taxes], ["homeowners insurance", loan.monthly_insurance], ["mortgage insurance", loan.monthly_mi], ["HOA dues", loan.monthly_hoa]] as const)
+    .filter(([, n]) => !has(n)).map(([k]) => k);
+}
+
 export function Terms({ loan }: { loan: Loan }) {
   const groups = termGroups(loan);
   if (!groups.length) return <p className="mut">Loan terms haven&apos;t been entered yet.</p>;
@@ -99,7 +112,7 @@ export function Terms({ loan }: { loan: Loan }) {
           <h3>{g.title}</h3>
           <dl>
             {g.lines.map((l) => (
-              <div key={l.label} className={l.total ? "total" : undefined}>
+              <div key={l.label} className={l.total ? "total" : l.muted ? "muted" : undefined}>
                 <dt>{l.label}{l.note && <small>{l.note}</small>}</dt>
                 <dd>{l.value}</dd>
               </div>
