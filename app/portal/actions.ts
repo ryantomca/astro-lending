@@ -8,8 +8,9 @@ import { requireUser, isEmail, normEmail, type User } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { esc, portalLink, sendEmail, siteUrl } from "@/lib/email";
 import { FormError, date, num, oneOf, text } from "@/lib/form";
-import { CONDITION_CATEGORIES, DEFAULT_MILESTONES, audit, roleOn } from "@/lib/loans";
+import { CONDITION_CATEGORIES, DEFAULT_MILESTONES, audit, purgeOldUrlaReviews, roleOn } from "@/lib/loans";
 import { ContractReadError, readPurchaseAgreement } from "@/lib/contract";
+import { UrlaReadError, readUrla, trimMismoXml, type UrlaUpload } from "@/lib/urla";
 
 const page = (id: string) => `/portal/loan/${id}`;
 
@@ -55,11 +56,19 @@ export async function createLoan(fd: FormData) {
     const address = text(fd, "property_address", 200);
     const program = text(fd, "loan_program", 80);
     const purpose = oneOf(fd, "loan_purpose", ["Purchase", "Refinance", "Cash-out refinance", "HELOC"] as const, "Purchase");
+    // Only on the form when the loan is being started from a 1003 upload.
+    const reviewId = String(fd.get("urlaReviewId") ?? "");
+    const t = {
+      purchase_price: num(fd, "purchase_price"), loan_amount: num(fd, "loan_amount"), interest_rate: num(fd, "interest_rate", 30),
+      term_months: num(fd, "term_months", 600), est_escrow: num(fd, "est_escrow"), cash_to_close: num(fd, "cash_to_close"),
+    };
     id = randomUUID();
     const sql = await db();
     await sql.transaction([
-      sql`insert into loans (id, borrower_name, co_borrower_name, property_address, loan_program, loan_purpose, created_by)
-          values (${id}, ${borrower}, ${coName}, ${address}, ${program}, ${purpose}, ${user.email})`,
+      sql`insert into loans (id, borrower_name, co_borrower_name, property_address, loan_program, loan_purpose, created_by,
+            purchase_price, loan_amount, interest_rate, term_months, est_escrow, cash_to_close)
+          values (${id}, ${borrower}, ${coName}, ${address}, ${program}, ${purpose}, ${user.email},
+            ${t.purchase_price}, ${t.loan_amount}, ${t.interest_rate}, ${t.term_months == null ? null : Math.round(t.term_months)}, ${t.est_escrow}, ${t.cash_to_close})`,
       sql`insert into loan_members (loan_id, email, role) values (${id}, ${user.email}, 'agent')`,
       ...(clientEmail && clientEmail !== user.email
         ? [sql`insert into loan_members (loan_id, email, name, role) values (${id}, ${clientEmail}, ${borrower}, 'client')`]
@@ -70,7 +79,10 @@ export async function createLoan(fd: FormData) {
       ...DEFAULT_MILESTONES.map((label, i) =>
         sql`insert into milestones (id, loan_id, position, label, status) values (${randomUUID()}, ${id}, ${i}, ${label}, ${i === 0 ? "current" : "todo"})`),
     ]);
-    await audit(id, user.email, "Created loan");
+    const [used] = reviewId && /^[0-9a-f-]{36}$/i.test(reviewId)
+      ? await sql`delete from urla_reviews where id = ${reviewId} and loan_id is null and created_by = ${user.email} returning file_name`
+      : [];
+    await audit(id, user.email, used ? `Created loan from 1003 "${String(used.file_name).slice(0, 80)}"` : "Created loan");
     if (clientEmail && fd.get("send_invite") === "on") await invite(clientEmail, "client");
     if (coEmail && coEmail !== clientEmail && fd.get("send_invite") === "on") await invite(coEmail, "client");
   } catch (e) {
@@ -398,5 +410,141 @@ export async function revokeShareLink(fd: FormData) {
     const rows = await sql`update share_links set revoked_at = now() where id = ${String(fd.get("id"))} and loan_id = ${loanId}
                            and revoked_at is null returning label`;
     if (rows[0]) await audit(loanId, user.email, `Revoked share link${rows[0].label ? ` for ${rows[0].label}` : ""}`);
+  });
+}
+
+// ---- 1003 / URLA reader ----
+// The uploaded application is sent to Claude to read and is never stored. Only the fields the portal uses are kept,
+// in urla_reviews, until the agent applies or discards them (or for 3 days at most).
+
+const MAX_URLA = 4 * 1024 * 1024;
+const MAX_URLA_XML_CHARS = 600_000; // after the sensitive sections are removed
+
+async function urlaUpload(fd: FormData): Promise<{ upload: UrlaUpload; name: string }> {
+  const file = fd.get("urla");
+  if (!(file instanceof File) || file.size === 0) throw new FormError("not1003");
+  if (file.size > MAX_URLA) throw new FormError("toobig");
+  const name = file.name.slice(0, 200);
+  if (/\.fnm$/i.test(name)) throw new FormError("fnm");
+  const buf = Buffer.from(await file.arrayBuffer());
+  if (buf.subarray(0, 5).toString("latin1") === "%PDF-") return { upload: { kind: "pdf", data: buf }, name };
+  const xml = buf.toString("utf8").replace(/^\uFEFF/, "");
+  if (/^\s*</.test(xml) && /<(\w+:)?(MESSAGE|DEAL)\b/.test(xml)) {
+    const text = trimMismoXml(xml);
+    if (text.length > MAX_URLA_XML_CHARS) throw new FormError("xmlbig");
+    return { upload: { kind: "xml", text }, name };
+  }
+  throw new FormError("not1003");
+}
+
+async function read1003(fd: FormData) {
+  const { upload, name } = await urlaUpload(fd);
+  try { return { fields: await readUrla(upload), name }; } catch (e) {
+    if (e instanceof UrlaReadError) throw new FormError(e.message);
+    throw e;
+  }
+}
+
+/** New-loan page: reads a 1003 and sends the agent back to the new-loan form, filled in for review. */
+export async function readUrlaForNewLoan(fd: FormData) {
+  const user = await requireUser();
+  if (!user.canCreateLoans) redirect("/portal");
+  let id = "";
+  try {
+    const { fields, name } = await read1003(fd);
+    id = randomUUID();
+    const sql = await db();
+    await purgeOldUrlaReviews();
+    await sql`delete from urla_reviews where loan_id is null and created_by = ${user.email}`;
+    await sql`insert into urla_reviews (id, loan_id, file_name, extracted, created_by)
+              values (${id}, null, ${name}, ${JSON.stringify(fields)}::jsonb, ${user.email})`;
+  } catch (e) {
+    if (e instanceof FormError) redirect(`/portal/new?e=${e.message}`);
+    throw e;
+  }
+  redirect(`/portal/new?r=${id}`);
+}
+
+export async function discardNewLoanUrla(fd: FormData) {
+  const user = await requireUser();
+  const sql = await db();
+  await sql`delete from urla_reviews where id = ${String(fd.get("urlaReviewId"))} and loan_id is null and created_by = ${user.email}`;
+  redirect("/portal/new");
+}
+
+/** Loan page: reads a 1003 and saves the fields for the agent to review. Nothing on the loan changes yet. */
+export async function readUrlaForLoan(fd: FormData) {
+  await change(fd, async (user, loanId) => {
+    const { fields, name } = await read1003(fd);
+    const sql = await db();
+    await purgeOldUrlaReviews();
+    await sql`delete from urla_reviews where loan_id = ${loanId}`;
+    await sql`insert into urla_reviews (id, loan_id, file_name, extracted, created_by)
+              values (${randomUUID()}, ${loanId}, ${name}, ${JSON.stringify(fields)}::jsonb, ${user.email})`;
+    await audit(loanId, user.email, `Read 1003 "${name.slice(0, 80)}" (not applied yet)`);
+  });
+}
+
+export async function discardUrla(fd: FormData) {
+  await change(fd, async (user, loanId) => {
+    const sql = await db();
+    const rows = await sql`delete from urla_reviews where id = ${String(fd.get("reviewId"))} and loan_id = ${loanId} returning id`;
+    if (rows[0]) await audit(loanId, user.email, "Discarded 1003 reading");
+  });
+}
+
+/** Applies the 1003 fields the agent reviewed (and possibly corrected) to the loan, and gives the borrowers sign-in access. */
+export async function applyUrla(fd: FormData) {
+  await change(fd, async (user, loanId) => {
+    const reviewId = String(fd.get("reviewId"));
+    const on = (k: string) => fd.get(`use_${k}`) === "on";
+    const v = {
+      borrower_name: text(fd, "borrower_name", 120),
+      co_borrower_name: text(fd, "co_borrower_name", 120),
+      property_address: text(fd, "property_address", 200),
+      loan_purpose: oneOf(fd, "loan_purpose", ["Purchase", "Refinance", "Cash-out refinance", "HELOC"] as const, "Purchase"),
+      loan_program: text(fd, "loan_program", 80),
+      purchase_price: num(fd, "purchase_price"),
+      loan_amount: num(fd, "loan_amount"),
+      interest_rate: num(fd, "interest_rate", 30),
+      term_months: num(fd, "term_months", 600),
+      est_escrow: num(fd, "est_escrow"),
+      cash_to_close: num(fd, "cash_to_close"),
+    };
+    const emails = (["borrower", "co_borrower"] as const).map((who) => {
+      const email = normEmail(fd.get(`${who}_email`));
+      if (!on(`${who}_email`) || !email) return null;
+      if (!isEmail(email)) throw new FormError("email");
+      return { email, name: who === "borrower" ? v.borrower_name : v.co_borrower_name };
+    }).filter((x): x is { email: string; name: string } => !!x && x.email !== user.email);
+
+    const sql = await db();
+    const [review] = await sql`select id from urla_reviews where id = ${reviewId} and loan_id = ${loanId}`;
+    if (!review) return;
+    const set = (col: string, val: unknown) => on(col) && val != null && val !== "";
+    if (set("borrower_name", v.borrower_name)) await sql`update loans set borrower_name = ${v.borrower_name} where id = ${loanId}`;
+    if (on("co_borrower_name")) await sql`update loans set co_borrower_name = ${v.co_borrower_name} where id = ${loanId}`;
+    if (set("property_address", v.property_address)) await sql`update loans set property_address = ${v.property_address} where id = ${loanId}`;
+    if (set("loan_purpose", v.loan_purpose)) await sql`update loans set loan_purpose = ${v.loan_purpose} where id = ${loanId}`;
+    if (set("loan_program", v.loan_program)) await sql`update loans set loan_program = ${v.loan_program} where id = ${loanId}`;
+    if (set("purchase_price", v.purchase_price)) await sql`update loans set purchase_price = ${v.purchase_price} where id = ${loanId}`;
+    if (set("loan_amount", v.loan_amount)) await sql`update loans set loan_amount = ${v.loan_amount} where id = ${loanId}`;
+    if (set("interest_rate", v.interest_rate)) await sql`update loans set interest_rate = ${v.interest_rate} where id = ${loanId}`;
+    if (set("term_months", v.term_months)) await sql`update loans set term_months = ${Math.round(v.term_months!)} where id = ${loanId}`;
+    if (set("est_escrow", v.est_escrow)) await sql`update loans set est_escrow = ${v.est_escrow} where id = ${loanId}`;
+    if (set("cash_to_close", v.cash_to_close)) await sql`update loans set cash_to_close = ${v.cash_to_close} where id = ${loanId}`;
+
+    for (const m of emails) {
+      // Never changes the role of someone already on the loan (for example, an agent).
+      const added = await sql`insert into loan_members (loan_id, email, name, role) values (${loanId}, ${m.email}, ${m.name}, 'client')
+                              on conflict (loan_id, email) do nothing returning email`;
+      if (added[0]) {
+        await audit(loanId, user.email, `Gave ${m.email} client access (from 1003)`);
+        if (fd.get("send_invite") === "on") await invite(m.email, "client");
+      }
+    }
+    await sql`delete from urla_reviews where id = ${reviewId}`;
+    await sql`update loans set updated_at = now() where id = ${loanId}`;
+    await audit(loanId, user.email, "Applied 1003 fields to the loan");
   });
 }

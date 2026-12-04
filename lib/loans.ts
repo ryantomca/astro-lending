@@ -103,6 +103,31 @@ export async function pendingContractReview(loanId: string): Promise<ContractRev
   return (rows[0] as ContractReview) ?? null;
 }
 
+export type UrlaReview = { id: string; file_name: string; extracted: import("./urla").UrlaFields; created_at: string };
+
+/** Clears 1003 readings nobody applied or discarded within 3 days. */
+export async function purgeOldUrlaReviews() {
+  const sql = await db();
+  await sql`delete from urla_reviews where created_at < now() - interval '3 days'`;
+}
+
+/** The 1003 reading waiting for review on an existing loan. */
+export async function pendingUrlaReview(loanId: string): Promise<UrlaReview | null> {
+  const sql = await db();
+  const rows = await sql`select id, file_name, extracted, created_at from urla_reviews
+    where loan_id = ${loanId} and created_at > now() - interval '3 days' order by created_at desc limit 1`;
+  return (rows[0] as UrlaReview) ?? null;
+}
+
+/** A 1003 reading the agent uploaded to start a new loan. Only the agent who uploaded it can open it. */
+export async function newLoanUrlaReview(id: string, user: User): Promise<UrlaReview | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const sql = await db();
+  const rows = await sql`select id, file_name, extracted, created_at from urla_reviews
+    where id = ${id} and loan_id is null and created_by = ${user.email} and created_at > now() - interval '3 days'`;
+  return (rows[0] as UrlaReview) ?? null;
+}
+
 // ---- Share links ----
 
 export type ShareLink = {

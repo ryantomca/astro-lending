@@ -3,13 +3,14 @@ import { ErrorBanner, Footer, Header, day, money } from "@/components/chrome";
 import { ConditionItem, Terms, Tracker } from "@/components/loan-view";
 import { requireUser } from "@/lib/auth";
 import { siteUrl } from "@/lib/email";
-import { CONDITION_CATEGORIES, borrowerNames, getLoanBundle, pendingContractReview, recentActivity, roleOn, shareLinksFor, type Condition, type ContractReview, type Loan, type Milestone, type ShareLink } from "@/lib/loans";
+import { CONDITION_CATEGORIES, borrowerNames, getLoanBundle, pendingContractReview, pendingUrlaReview, type Member, type UrlaReview, recentActivity, roleOn, shareLinksFor, type Condition, type ContractReview, type Loan, type Milestone, type ShareLink } from "@/lib/loans";
 import * as A from "../../actions";
 import { SubmitButton } from "@/components/submit-button";
 import { CopyButton } from "@/components/copy-button";
+import { portalPurpose, programLabel } from "@/lib/urla";
 
 export const dynamic = "force-dynamic";
-// Reading a purchase agreement can take up to a minute or two.
+// Reading a purchase agreement or 1003 can take up to a minute or two.
 export const maxDuration = 180;
 
 export default async function LoanPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ e?: string }> }) {
@@ -25,6 +26,7 @@ export default async function LoanPage({ params, searchParams }: { params: Promi
   const isAgent = role === "agent";
   const activity = isAgent ? await recentActivity(id) : [];
   const review = isAgent ? await pendingContractReview(id) : null;
+  const urla = isAgent ? await pendingUrlaReview(id) : null;
   const links = isAgent ? await shareLinksFor(id) : [];
   const Hidden = ({ section }: { section: string }) => (<><input type="hidden" name="loanId" value={id} /><input type="hidden" name="section" value={section} /></>);
 
@@ -56,6 +58,7 @@ export default async function LoanPage({ params, searchParams }: { params: Promi
           </section>
         )}
 
+        {isAgent && <UrlaSection review={urla} members={members} Hidden={Hidden} />}
         {isAgent && <ContractSection loanId={id} review={review} Hidden={Hidden} />}
 
         <section id="tracker">
@@ -363,6 +366,89 @@ function ContractReviewForm({ review, Hidden }: { review: ContractReview; Hidden
         <div className="row">
           <button className="btn">Apply to loan</button>
           <button className="btn ghost" formAction={A.discardContract} formNoValidate>Discard</button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+function UrlaSection({ review, members, Hidden }: { review: UrlaReview | null; members: Member[]; Hidden: HiddenT }) {
+  return (
+    <section id="urla">
+      <h2>Loan application (1003)</h2>
+      {review ? <UrlaReviewForm review={review} members={members} Hidden={Hidden} /> : (
+        <details className="panel">
+          <summary>Update this loan from a 1003</summary>
+          <p className="small mut">Upload the borrower&apos;s loan application (PDF or MISMO 3.x XML, up to 4 MB). Claude reads the borrower and co-borrower names and
+            emails, property, and loan terms for you to check before anything is saved. The file isn&apos;t stored, and SSNs, dates of birth, income,
+            assets, and declarations are never saved or shown to the client.</p>
+          <form action={A.readUrlaForLoan} className="row">
+            <Hidden section="urla" />
+            <input type="file" name="urla" accept="application/pdf,.pdf,application/xml,text/xml,.xml" required style={{ flex: "1 1 18em" }} />
+            <SubmitButton label="Read 1003" pending="Reading… this can take a minute" />
+          </form>
+        </details>
+      )}
+    </section>
+  );
+}
+
+function UrlaReviewForm({ review, members, Hidden }: { review: UrlaReview; members: Member[]; Hidden: HiddenT }) {
+  const t = review.extracted;
+  const onLoan = (email: string | null | undefined) => !!email && members.some((m) => m.email === email);
+  const row = (key: string, label: string, value: string | number | null | undefined, opts: { money?: boolean; checked?: boolean } = {}) => (
+    <div className="review-row" key={key}>
+      <label className="check"><input type="checkbox" name={`use_${key}`} defaultChecked={opts.checked ?? (value != null && value !== "")} /> {label}</label>
+      <input name={key} inputMode={opts.money ? "decimal" : undefined} defaultValue={value ?? ""} />
+    </div>
+  );
+  const emailRow = (key: "borrower" | "co_borrower", label: string, email: string | null | undefined) => (
+    <div className="review-row" key={key}>
+      <label className="check"><input type="checkbox" name={`use_${key}_email`} defaultChecked={!!email && !onLoan(email)} />
+        {label}{onLoan(email) && <span className="small mut"> (already on the loan)</span>}</label>
+      <input name={`${key}_email`} type="email" defaultValue={email ?? ""} />
+    </div>
+  );
+  return (
+    <div className="panel">
+      <p className="small mut">Read from <b>{review.file_name || "the 1003"}</b>. Check every value against the application, fix anything wrong,
+        untick what you don&apos;t want, then apply. Nothing on the loan has changed yet.</p>
+      {(t.occupancy || t.mortgage_type || t.lender_loan_number) && (
+        <p className="small">{[t.mortgage_type && `Type: ${t.mortgage_type}`, t.occupancy, t.lender_loan_number && `Loan #${t.lender_loan_number}`].filter(Boolean).join(" · ")}</p>
+      )}
+      {t.other_borrowers.length > 0 && <p className="small">Also on the application: <b>{t.other_borrowers.join(", ")}</b> (add them under People if they need access).</p>}
+      {t.review_notes.length > 0 && (
+        <div className="note" style={{ marginBottom: 14 }}><b>Double-check:</b><ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>{t.review_notes.map((n, i) => <li key={i}>{n}</li>)}</ul></div>
+      )}
+      <form action={A.applyUrla} className="stack">
+        <Hidden section="terms" />
+        <input type="hidden" name="reviewId" value={review.id} />
+        <h3 style={{ margin: 0 }}>Borrowers</h3>
+        <div className="review-grid">
+          {row("borrower_name", "Borrower name", t.borrower?.name)}
+          {emailRow("borrower", "Give borrower email portal access", t.borrower?.email)}
+          {row("co_borrower_name", "Co-borrower name", t.co_borrower?.name)}
+          {emailRow("co_borrower", "Give co-borrower email portal access", t.co_borrower?.email)}
+        </div>
+        <label className="check"><input type="checkbox" name="send_invite" defaultChecked /> Email anyone newly added an invitation to the portal</label>
+        <h3 style={{ margin: "8px 0 0" }}>Property and loan terms</h3>
+        <div className="review-grid">
+          {row("property_address", "Property address", t.property_address)}
+          <div className="review-row">
+            <label className="check"><input type="checkbox" name="use_loan_purpose" defaultChecked={!!t.loan_purpose} /> Purpose</label>
+            <select name="loan_purpose" defaultValue={portalPurpose(t.loan_purpose)}>{["Purchase", "Refinance", "Cash-out refinance", "HELOC"].map((p) => <option key={p}>{p}</option>)}</select>
+          </div>
+          {row("loan_program", "Program", programLabel(t))}
+          {row("purchase_price", "Purchase price / value", t.purchase_price, { money: true })}
+          {row("loan_amount", "Loan amount", t.loan_amount, { money: true })}
+          {row("interest_rate", "Interest rate (%)", t.interest_rate, { money: true })}
+          {row("term_months", "Term (months)", t.term_months, { money: true })}
+          {row("est_escrow", "Monthly taxes, insurance, HOA, MI", t.monthly_escrow, { money: true })}
+          {row("cash_to_close", "Est. cash to close", t.cash_to_close, { money: true })}
+        </div>
+        <div className="row">
+          <button className="btn">Apply to loan</button>
+          <button className="btn ghost" formAction={A.discardUrla} formNoValidate>Discard</button>
         </div>
       </form>
     </div>

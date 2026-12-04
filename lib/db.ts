@@ -115,6 +115,17 @@ const SCHEMA = [
      last_viewed_at timestamptz,
      view_count int not null default 0)`,
   `create index if not exists share_links_loan on share_links(loan_id, created_at)`,
+  // 1003 / URLA reader: fields read from an uploaded application, waiting for the agent to review them.
+  // loan_id is null while the agent is creating a new loan from the application. Rows are deleted as soon as they
+  // are applied or discarded, and after 3 days if neither happens. No SSN, DOB, income or asset data is ever saved here.
+  `create table if not exists urla_reviews (
+     id uuid primary key,
+     loan_id uuid references loans(id) on delete cascade,
+     file_name text not null default '',
+     extracted jsonb not null,
+     created_by text not null,
+     created_at timestamptz not null default now())`,
+  `create index if not exists urla_reviews_loan on urla_reviews(loan_id, created_at)`,
 ];
 
 export async function db(): Promise<Sql> {

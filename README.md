@@ -18,7 +18,7 @@ which emails them through Resend and can later forward the same JSON record to a
 | DATABASE_URL | Added automatically when a Neon database is connected (Vercel → Storage) |
 | AGENT_EMAILS | Emails that may create client loans in the portal, comma-separated |
 | PORTAL_FROM_EMAIL | (optional) Sender for portal emails; defaults to APPLY_FROM_EMAIL |
-| ANTHROPIC_API_KEY | Claude API key, used to read uploaded purchase agreements |
+| ANTHROPIC_API_KEY | Claude API key, used to read uploaded purchase agreements and 1003s |
 | SITE_URL | (optional) e.g. https://astrolending.io, used in links inside portal emails |
 
 ## Application record
@@ -42,6 +42,13 @@ Only emails listed in `AGENT_EMAILS`, or added to a loan by an agent, can sign i
 - **Purchase agreement reader** (agents only): upload the signed agreement PDF on a loan page. Claude (`lib/contract.ts`)
   extracts price, earnest money, contingency deadlines, closing date, and drafts a transaction summary. The agent reviews
   and corrects everything before it is applied; the PDF is sent to the Anthropic API for reading and is not stored.
+- **1003 reader** (agents only): on *Add a client loan*, upload the borrower's URLA / 1003 (PDF or MISMO 3.x XML) to fill in
+  the new-loan form, or use *Update this loan from a 1003* on a loan page. Claude (`lib/urla.ts`) reads borrower and
+  co-borrower names and emails, property address, purpose, program, price, loan amount, rate, term, monthly escrow and
+  cash to close. The agent reviews every field before it is saved. The file is not stored. SSNs, dates of birth, income,
+  assets, liabilities, employment, declarations and demographics are not extracted or saved; MISMO XML has those sections
+  removed before anything is sent. Unapplied readings are deleted after 3 days. Fannie Mae 3.2 (.fnm) isn't supported.
+  **Corva compliance should approve sending 1003s to the Anthropic API before this is used with real applications.**
 - **Transaction summary**: a short note at the top of each loan, shown to the client, editable by agents.
 - **Co-borrower** (optional): add a co-borrower's name (and email, so they get their own sign-in) when creating a loan, or
   later under Edit loan terms. Their name appears with the borrower's on the loan and on pre-approval letters.
