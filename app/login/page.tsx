@@ -16,7 +16,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
       <Header />
       <main>
         <div className="panel narrow">
-          <h1>Sign in</h1>
+          <h1>Client/Agent Login</h1>
           <ErrorBanner code={sp.e} />
           {codeStep ? (
             <form action={checkCode} className="stack">
