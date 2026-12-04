@@ -23,6 +23,16 @@ export function Tracker({ milestones }: { milestones: Milestone[] }) {
   );
 }
 
+/** Closing costs are estimated at this share of the purchase price (home value on a refinance) until the loan officer enters a figure. */
+export const DEFAULT_CLOSING_COST_PCT = 3.5;
+
+/** The entered closing costs, or the default estimate from the purchase price. */
+export function closingCosts(loan: Pick<Loan, "closing_costs" | "purchase_price">) {
+  if (has(loan.closing_costs)) return { amount: loan.closing_costs, estimated: false };
+  if (has(loan.purchase_price) && loan.purchase_price > 0) return { amount: Math.round((loan.purchase_price * DEFAULT_CLOSING_COST_PCT) / 100), estimated: true };
+  return null;
+}
+
 type Line = { label: string; value: string; note?: string; total?: boolean; muted?: boolean };
 type Group = { title: string; lines: Line[] };
 
@@ -81,13 +91,19 @@ export function termGroups(loan: Loan): Group[] {
   if (loan.est_closing) details.push({ label: "Est. closing date", value: day(loan.est_closing) });
 
   const cash: Line[] = [];
+  const cc = closingCosts(loan);
   add(cash, "Down payment", down, (n) => money(n), has(loan.purchase_price) && down != null ? `${((down / loan.purchase_price) * 100).toFixed(1)}% of price` : undefined);
-  add(cash, "Est. closing costs", loan.closing_costs, (n) => money(n));
+  add(cash, "Est. closing costs", cc?.amount, (n) => money(n), cc?.estimated ? `Estimate: ${DEFAULT_CLOSING_COST_PCT}% of ${purchase ? "purchase price" : "home value"}` : undefined);
   add(cash, "Earnest money", loan.earnest_money, (n) => `−${money(n)}`, "Already paid, credited at closing");
   add(cash, "Seller credit", loan.seller_credit, (n) => `−${money(n)}`);
-  add(cash, "Est. cash to close", loan.cash_to_close, (n) => money(n));
-  const last = cash[cash.length - 1];
-  if (last?.label === "Est. cash to close" && cash.length > 1) last.total = true;
+  if (has(loan.cash_to_close)) {
+    if (cash.length) cash.push({ label: "Est. cash to close", value: money(loan.cash_to_close), total: true });
+    else add(cash, "Est. cash to close", loan.cash_to_close, (n) => money(n));
+  } else if (cc && (down != null || purchase)) {
+    // Nothing entered yet: add up what we have so the client still sees a ballpark.
+    const est = Math.max(0, (down ?? 0) + cc.amount - (loan.earnest_money ?? 0) - (loan.seller_credit ?? 0));
+    cash.push({ label: "Est. cash to close", value: money(est), note: "Before prepaids and escrow deposits", total: true });
+  }
 
   return [
     { title: "Monthly payment", lines: monthly },

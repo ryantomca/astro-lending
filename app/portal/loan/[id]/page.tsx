@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { ErrorBanner, Footer, Header, day, money } from "@/components/chrome";
-import { ConditionItem, Terms, Tracker, missingPiti } from "@/components/loan-view";
+import { ConditionItem, DEFAULT_CLOSING_COST_PCT, Terms, Tracker, missingPiti } from "@/components/loan-view";
 import { requireUser } from "@/lib/auth";
 import { siteUrl } from "@/lib/email";
 import { CONDITION_CATEGORIES, borrowerNames, getLoanBundle, pendingContractReview, pendingUrlaReview, type Member, type UrlaReview, recentActivity, roleOn, shareLinksFor, type Condition, type ContractReview, type Loan, type Milestone, type ShareLink } from "@/lib/loans";
@@ -222,7 +222,7 @@ function TermsEditor({ loan, Hidden, open }: { loan: Loan; Hidden: HiddenT; open
         </div>
         <h3 style={{ marginTop: 8 }}>Cash to close</h3>
         <div className="grid">
-          {f("closing_costs", "Est. closing costs ($)", { inputMode: "decimal" })}
+          {f("closing_costs", "Est. closing costs ($)", { inputMode: "decimal", placeholder: `Blank = ${DEFAULT_CLOSING_COST_PCT}% of price / value` })}
           {f("earnest_money", "Earnest money ($)", { inputMode: "decimal" })}
           {f("seller_credit", "Seller credit ($)", { inputMode: "decimal" })}
           {f("cash_to_close", "Est. cash to close ($)", { inputMode: "decimal" })}

@@ -398,7 +398,7 @@ footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr)
    <div class="fld"><label for="t_addr">Property address</label><input id="t_addr" value="2418 Linden Ave, Pasadena, CA 91104"></div>
    <div class="fld"><label for="t_type">Loan program</label><select id="t_type"><option>Conventional</option><option>FHA</option><option>VA</option><option>Jumbo</option></select></div>
    <div class="two">
-    <div class="fld"><label for="t_cc">Closing costs %</label><input id="t_cc" inputmode="decimal" value="2.5"></div>
+    <div class="fld"><label for="t_cc">Closing costs, % of price</label><input id="t_cc" inputmode="decimal" value="3.5"></div>
     <div class="fld"><label for="t_pre">Prepaids &amp; escrow $</label><input id="t_pre" inputmode="numeric" value="6,500"></div>
    </div>
    <p class="small mut" style="margin:0">Price, down payment, rate, term, taxes and insurance come from the <a href="#payment">payment calculator</a>. Change them there and this page follows.</p>
@@ -751,7 +751,7 @@ function drawTerms(){
  const esc_=d.tax+d.ins,band=(a,b,mi)=>`<tr><td>Years ${a}–${b}</td><td class="num">${usd(d.pi)}</td><td class="num">${mi?usd(d.mi):'—'}</td><td class="num">${usd(esc_)}</td><td class="num">${usd(d.hoa)}</td><td class="num"><b>${usd(d.pi+esc_+d.hoa+(mi?d.mi:0))}</b></td></tr>`;
  const miY=Math.ceil(miEnd/12);
  $('t_proj').innerHTML=`<thead><tr><th>Period</th><th class="num">P&amp;I</th><th class="num">Mort. ins.</th><th class="num">Tax + ins.</th><th class="num">HOA</th><th class="num">Total</th></tr></thead><tbody>`+(d.mi>0&&miY<d.yrs?band(1,miY,1)+band(miY+1,d.yrs,0):band(1,d.yrs,d.mi>0))+'</tbody>';
- const cc=d.L*num($('t_cc').value)/100,pre=num($('t_pre').value);
+ const cc=d.price*num($('t_cc').value)/100,pre=num($('t_pre').value);
  dl('t_cash',[['Down payment',usd(d.down)],['Estimated closing costs',usd(cc)],['Prepaids and initial escrow',usd(pre)],['Estimated cash to close',`<b>${usd(d.down+cc+pre)}</b>`]]);
  const f5=sch.slice(0,60),paid5=f5.reduce((a,r)=>a+r.int+r.pr,0)+d.mi*Math.min(60,miEnd),prin5=f5.reduce((a,r)=>a+r.pr,0),totInt=sch.reduce((a,r)=>a+r.int,0);
  dl('t_cmp',[['Total paid in first 5 years',usd(paid5)],['Principal paid off in 5 years',usd(prin5)],['Total interest percentage (TIP)',(totInt/d.L*100).toFixed(2)+'%'],['Mortgage insurance ends',d.mi>0?`About month ${miEnd} (78% LTV)`:'None']]);
