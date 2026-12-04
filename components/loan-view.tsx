@@ -94,16 +94,18 @@ export function termGroups(loan: Loan): Group[] {
   const cc = closingCosts(loan);
   add(cash, "Down payment", down, (n) => money(n), has(loan.purchase_price) && down != null ? `${((down / loan.purchase_price) * 100).toFixed(1)}% of price` : undefined);
   add(cash, "Est. closing costs", cc?.amount, (n) => money(n), cc?.estimated ? `Estimate: ${DEFAULT_CLOSING_COST_PCT}% of ${purchase ? "purchase price" : "home value"}` : undefined);
-  add(cash, "Earnest money", loan.earnest_money, (n) => `−${money(n)}`, "Already paid, credited at closing");
-  add(cash, "Seller credit", loan.seller_credit, (n) => `−${money(n)}`);
+  const credits: Line[] = [];
+  add(credits, "Earnest money", loan.earnest_money, (n) => money(n), "Already paid, credited at closing");
+  add(credits, "Seller credit", loan.seller_credit, (n) => money(n), "Credited at closing");
   if (has(loan.cash_to_close)) {
+    // The loan officer's own figure wins over the estimate.
     if (cash.length) cash.push({ label: "Est. cash to close", value: money(loan.cash_to_close), total: true });
     else add(cash, "Est. cash to close", loan.cash_to_close, (n) => money(n));
-  } else if (cc && (down != null || purchase)) {
-    // Nothing entered yet: add up what we have so the client still sees a ballpark.
-    const est = Math.max(0, (down ?? 0) + cc.amount - (loan.earnest_money ?? 0) - (loan.seller_credit ?? 0));
-    cash.push({ label: "Est. cash to close", value: money(est), note: "Before prepaids and escrow deposits", total: true });
+  } else if (cc) {
+    // Estimate: down payment + closing costs. Credits are listed below it but not subtracted.
+    cash.push({ label: "Est. cash to close", value: money((down ?? 0) + cc.amount), note: "Down payment + closing costs", total: true });
   }
+  cash.push(...credits);
 
   return [
     { title: "Monthly payment", lines: monthly },
