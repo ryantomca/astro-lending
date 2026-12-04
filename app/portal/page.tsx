@@ -38,7 +38,7 @@ export default async function Portal({ searchParams }: { searchParams: Promise<{
                   <tbody>
                     {shown.map((l) => (
                       <tr key={l.id}>
-                        <td><a href={`/portal/loan/${l.id}`}><b>{l.borrower_name}</b></a><div className="small mut">{l.loan_program}</div></td>
+                        <td><a href={`/portal/loan/${l.id}`}><b>{l.borrower_name}</b></a>{l.co_borrower_name && <div className="small">&amp; {l.co_borrower_name}</div>}<div className="small mut">{l.loan_program}</div></td>
                         <td>{l.property_address || <span className="mut">—</span>}</td>
                         <td>{l.current_step ?? (l.last_done ? `${l.last_done} ✓` : "Not started")}</td>
                         <td>{l.open_conditions || <span className="mut">0</span>}</td>

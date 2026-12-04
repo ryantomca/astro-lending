@@ -98,6 +98,23 @@ const SCHEMA = [
      applied_at timestamptz,
      discarded boolean not null default false)`,
   `create index if not exists contract_reviews_loan on contract_reviews(loan_id, created_at)`,
+  // Optional co-borrower
+  `alter table loans add column if not exists co_borrower_name text not null default ''`,
+  // Read-only share links: anyone with the link can view the loan without signing in, until it expires or is revoked.
+  `create table if not exists share_links (
+     id uuid primary key,
+     loan_id uuid not null references loans(id) on delete cascade,
+     token text not null unique,
+     label text not null default '',
+     audience text not null default 'borrower' check (audience in ('borrower','agent')),
+     show_terms boolean not null default true,
+     created_by text not null,
+     created_at timestamptz not null default now(),
+     expires_at timestamptz,
+     revoked_at timestamptz,
+     last_viewed_at timestamptz,
+     view_count int not null default 0)`,
+  `create index if not exists share_links_loan on share_links(loan_id, created_at)`,
 ];
 
 export async function db(): Promise<Sql> {

@@ -43,3 +43,10 @@ Only emails listed in `AGENT_EMAILS`, or added to a loan by an agent, can sign i
   extracts price, earnest money, contingency deadlines, closing date, and drafts a transaction summary. The agent reviews
   and corrects everything before it is applied; the PDF is sent to the Anthropic API for reading and is not stored.
 - **Transaction summary**: a short note at the top of each loan, shown to the client, editable by agents.
+- **Co-borrower** (optional): add a co-borrower's name (and email, so they get their own sign-in) when creating a loan, or
+  later under Edit loan terms. Their name appears with the borrower's on the loan and on pre-approval letters.
+- **Share links**: on a loan page, agents can create a view-only link for a borrower or real estate agent to open the loan
+  without signing in. Each link is a 256-bit random token, can expire (7/30/90 days or never), can hide loan terms (for
+  realtors), shows view counts, and can be revoked at any time. Shared pages show the tracker, summary, conditions and
+  (optionally) terms; they never show who is on the loan, the activity log, the pre-approval maximum, or letter downloads.
+  Links stop working when the loan is archived.
