@@ -4,7 +4,7 @@ import "server-only";
 
 export class FormError extends Error {}
 
-const SSN_LIKE = /\b\d{3}[-\s]\d{2}[-\s]\d{4}\b|(?<![\d.])\d{9}(?![\d.])/;
+export const SSN_LIKE = /\b\d{3}[-\s]\d{2}[-\s]\d{4}\b|(?<![\d.])\d{9}(?![\d.])/;
 
 export function text(fd: FormData, key: string, max = 200, required = false): string {
   const v = String(fd.get(key) ?? "").replace(/[\u0000-\u0008\u000b-\u001f]/g, "").trim().slice(0, max);
@@ -46,10 +46,14 @@ export const ERRORS: Record<string, string> = {
   expired: "This pre-approval has expired. Please contact your loan officer to renew it.",
   notpdf: "Please upload the purchase agreement as a PDF file.",
   toobig: "That PDF is larger than 4 MB. Try saving it with a smaller file size (for example, print to PDF) and upload again.",
-  nokey: "Contract reading isn't set up yet: ANTHROPIC_API_KEY is missing or invalid in Vercel.",
+  nokey: "Document reading isn't set up yet: ANTHROPIC_API_KEY is missing or invalid in Vercel.",
   badpdf: "The PDF couldn't be read. It may be password protected, scanned too faintly, or over 100 pages.",
-  busy: "The contract reader is busy right now. Please try again in a minute.",
+  busy: "The document reader is busy right now. Please try again in a minute.",
   noread: "The contract couldn't be read automatically. Please enter the dates by hand.",
+  not1003: "Please upload the 1003 as a PDF or a MISMO 3.x XML export (up to 4 MB).",
+  fnm: "Fannie Mae 3.2 (.fnm) files aren't supported. Export the application from your LOS as a PDF or MISMO 3.4 XML instead.",
+  xmlbig: "That XML export is too large to read. Upload the 1003 as a PDF instead.",
+  noread1003: "The application couldn't be read automatically. Please enter the details by hand.",
   code: "That code is incorrect or expired. Please try again or request a new one.",
   limit: "Too many codes requested. Please wait an hour and try again.",
   config: "The portal isn't fully set up yet (database or email settings are missing).",
