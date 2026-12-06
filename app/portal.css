@@ -73,3 +73,8 @@ footer{max-width:1100px;margin:0 auto;padding:20px max(5vw,16px) 40px;color:var(
 .review-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
 @media (max-width:640px){.review-row{grid-template-columns:1fr}}
 .edit-row{grid-template-columns:minmax(10em,2fr) 9.5em 10.5em 10.5em minmax(8em,2fr) auto}
+/* Client reviews (moderation) */
+.crev{padding:16px 0;border-bottom:1px solid var(--line);display:grid;gap:6px;scroll-margin-top:90px}
+.crev:first-child{padding-top:0}.crev:last-child{border-bottom:0;padding-bottom:0}
+.crev-text{white-space:pre-line;margin:4px 0 6px}
+.stars{color:#ffc46b;letter-spacing:2px}

@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { Footer, Header, day } from "@/components/chrome";
 import { requireUser } from "@/lib/auth";
 import { listLoansFor } from "@/lib/loans";
+import { pendingReviewCount } from "@/lib/reviews";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +19,7 @@ export default async function Portal({ searchParams }: { searchParams: Promise<{
 
   const shown = agentLoans.filter((l) => l.archived === showArchived);
   const archivedCount = agentLoans.filter((l) => l.archived).length;
+  const waitingReviews = user.canCreateLoans ? await pendingReviewCount().catch(() => 0) : 0;
 
   return (
     <>
@@ -27,7 +29,12 @@ export default async function Portal({ searchParams }: { searchParams: Promise<{
           <section>
             <div className="row" style={{ justifyContent: "space-between", marginBottom: 14 }}>
               <h1 style={{ margin: 0 }}>{showArchived ? "Archived clients" : "Your clients"}</h1>
-              {user.canCreateLoans && <a className="btn" href="/portal/new">Add a client loan</a>}
+              {user.canCreateLoans && (
+                <div className="row">
+                  <a className="btn ghost" href="/portal/reviews">Client reviews{waitingReviews > 0 && ` (${waitingReviews} waiting)`}</a>
+                  <a className="btn" href="/portal/new">Add a client loan</a>
+                </div>
+              )}
             </div>
             {shown.length === 0 ? (
               <div className="panel"><p className="mut" style={{ margin: 0 }}>{showArchived ? "No archived loans." : "No client loans yet."}</p></div>
