@@ -57,3 +57,16 @@ Only emails listed in `AGENT_EMAILS`, or added to a loan by an agent, can sign i
   realtors), shows view counts, and can be revoked at any time. Shared pages show the tracker, summary, conditions and
   (optionally) terms; they never show who is on the loan, the activity log, the pre-approval maximum, or letter downloads.
   Links stop working when the loan is archived.
+
+## Client reviews
+The site's **Reviews** tab shows published reviews and has a form for past clients (name, email, star rating, loan type,
+review, and a consent box). Reviews post to `app/api/reviews/route.ts` and are saved as *waiting for approval*; the first
+email in `AGENT_EMAILS` gets an email for each one. Nothing appears on the site until it's published at `/portal/reviews`
+(linked from the portal as "Client reviews"), where each review shows whether its email matches a client in the portal.
+
+- The site shows only the first name and last initial. The reviewer's email is never shown.
+- Reviews with links or numbers that look like an SSN or account number are refused. Each email can send 2 reviews a day.
+- **Compliance:** under the FTC rule on consumer reviews (16 CFR Part 465), don't hold back genuine reviews because they're
+  negative, don't post reviews written by yourself, staff or family, and don't offer anything for a review. Leave a review
+  unpublished only for personal details, offensive content, spam, or content that isn't about the reviewer's own loan.
+  Corva compliance should confirm its own testimonial policy before reviews go live.

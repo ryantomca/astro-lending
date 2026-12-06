@@ -38,7 +38,7 @@ header.top{background:color-mix(in srgb,var(--band) 88%,transparent);backdrop-fi
 .bar{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;padding:10px max(5vw,16px)}
 .brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font:800 19px 'Space Grotesk',sans-serif;margin-right:auto}
 .brand small{display:block;font:500 12px Inter,sans-serif;opacity:.8}
-nav{display:flex;flex-wrap:wrap;gap:4px 14px}
+nav{display:flex;flex-wrap:wrap;gap:4px 6px}
 nav a{color:#fff;text-decoration:none;padding:8px 14px;border-radius:9px;font-size:15px;font-weight:500;line-height:1.3;
  background:transparent;border:1px solid transparent;box-shadow:none;
  text-decoration-line:underline;text-decoration-color:transparent;text-decoration-thickness:2px;text-underline-offset:7px;
@@ -159,6 +159,26 @@ footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr)
 .pgrid p{margin:0}
 @media(max-width:600px){.psteps>li{grid-template-columns:34px minmax(0,1fr);gap:0 12px}.pnum{width:34px;height:34px;font-size:16px}.psteps>li::before{left:16px;top:34px}}
 @media(max-width:900px){.tool{grid-template-columns:minmax(0,1fr)}.tool>div{order:-1}.hero .row{grid-template-columns:minmax(0,1fr)}}
+/* client reviews */
+.rv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,25em);gap:32px 56px;align-items:start}
+.rvsum{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;margin:6px 0 22px}
+.rvsum b{font:800 clamp(44px,6vw,64px)/1 'Space Grotesk',sans-serif;letter-spacing:-.03em}
+.stars{color:#ffc46b;letter-spacing:2px;white-space:nowrap}
+.rvsum .stars{font-size:24px;position:relative;display:inline-block;color:var(--line)}
+.rvsum .stars i{position:absolute;inset:0 auto 0 0;overflow:hidden;color:#ffc46b;font-style:normal;white-space:nowrap}
+.rvlist{list-style:none;padding:0;margin:0}
+.rvlist li{padding:18px 0;border-top:1px solid var(--line)}
+.rvlist li:last-child{border-bottom:1px solid var(--line)}
+.rvlist blockquote{margin:8px 0 6px;white-space:pre-line;max-width:68ch}
+.rvlist .who{font-size:14px;color:var(--mut)}.rvlist .who b{color:var(--ink)}
+.rvempty{border:1.5px dashed var(--line);border-radius:14px;padding:22px 20px}
+.rate{display:flex;gap:4px;border:0;margin:0;padding:0}
+.rate label{position:relative;cursor:pointer;display:grid;place-items:center;width:44px;height:44px;border-radius:9px;font-size:30px;line-height:1;color:#3a4566}
+.rate input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
+.rate label:has(input:focus-visible){outline:3px solid var(--pop);outline-offset:1px}
+.rate[data-v="1"] label:nth-of-type(-n+1),.rate[data-v="2"] label:nth-of-type(-n+2),.rate[data-v="3"] label:nth-of-type(-n+3),.rate[data-v="4"] label:nth-of-type(-n+4),.rate[data-v="5"] label:nth-of-type(-n+5){color:#ffc46b}
+.rate.bad{outline:1.5px solid var(--err);border-radius:9px}
+@media(max-width:900px){.rv{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.cols2,.two{grid-template-columns:minmax(0,1fr)}nav{gap:2px 6px}nav a{padding:7px 10px;font-size:14px}.prow{grid-template-columns:7em minmax(0,1fr) 5.5em}table{font-size:13px}th,td{padding:6px 4px}.sticky{position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line)}}
 @media(prefers-reduced-motion:no-preference){.prow i,.bd i,.ladder i{transition:width .35s ease}}
 </style>
@@ -171,7 +191,7 @@ footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr)
    <span>Astro Lending<small>Ryan Mehlert Tom · NMLS #2606920</small></span>
   </a>
   <nav id="nav">
-   <a href="#home">Home</a><a href="#programs">Loan programs</a><a href="#payment">Payment</a><a href="#buydown">Buydowns</a><a href="#rates">Rates</a><a href="#terms">Home terms</a><a href="#process">Loan process</a><a href="#apply">Apply</a><a href="/login">Client/Agent Login</a>
+   <a href="#home">Home</a><a href="#programs">Loan programs</a><a href="#payment">Payment</a><a href="#buydown">Buydowns</a><a href="#rates">Rates</a><a href="#terms">Home terms</a><a href="#process">Loan process</a><a href="#reviews">Reviews</a><a href="#apply">Apply</a><a href="/login">Client/Agent Login</a>
   </nav>
  </div>
 </header>
@@ -235,6 +255,7 @@ footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr)
    <a href="#rates"><b>Sample rate sheet</b>Typical pricing by program, and how paying points or taking a lender credit moves your rate.</a>
    <a href="#terms"><b>Payment terms for a home</b>Enter a specific house and see loan terms, projected payments, cash to close and the yearly payoff schedule.</a>
    <a href="#process"><b>How the loan process works</b>Every step from pre-qualification to funding: what you do, typical documents and rough timing.</a>
+   <a href="#reviews"><b>Client reviews</b>Read what past clients say about working with Ryan, or leave a review of your own loan.</a>
    <a href="#apply"><b>Loan application</b>About ten minutes. No Social Security number needed to get started.</a>
   </div>
  </div></div>
@@ -529,6 +550,39 @@ footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr)
 </div></section>
 
 <!-- APPLY -->
+<!-- REVIEWS -->
+<section class="view band" id="v-reviews"><div class="wrap">
+ <h1>Client reviews</h1>
+ <p class="mut">What past clients say about working with Ryan. Every review comes from a client and is posted with their first name and last initial.</p>
+ <div class="rv">
+  <div>
+   <div class="rvsum" id="rv_sum" hidden><b id="rv_avg"></b><div><span class="stars" id="rv_stars" aria-hidden="true"></span><br><span class="mut small" id="rv_count"></span></div></div>
+   <ol class="rvlist" id="rv_list" aria-label="Client reviews"></ol>
+   <div class="rvempty" id="rv_empty"><h3>No reviews posted yet</h3><p class="mut" style="margin:0">If Ryan helped you buy, refinance or tap your home's equity, you can be the first to share how it went.</p></div>
+   <p class="small mut" style="margin-top:16px">Reviews reflect each client's own experience; yours may be different. We post every review that follows our guidelines, positive or critical. We leave out reviews that include personal or financial details, offensive language, or aren't about the reviewer's own loan. Nobody is paid or offered anything for a review.</p>
+  </div>
+  <div class="panel">
+   <form id="rf" novalidate>
+    <h2 style="font-size:24px">Leave a review</h2>
+    <p class="mut small">For past clients. Ryan reads every review before it's posted here.</p>
+    <div class="fld"><span class="lbl" id="r_ratel">Your rating <span class="req">*</span></span>
+     <fieldset class="rate" id="r_rate" aria-labelledby="r_ratel">
+      <label title="1 star"><input type="radio" name="rating" value="1" aria-label="1 star, poor">★</label><label title="2 stars"><input type="radio" name="rating" value="2" aria-label="2 stars, fair">★</label><label title="3 stars"><input type="radio" name="rating" value="3" aria-label="3 stars, good">★</label><label title="4 stars"><input type="radio" name="rating" value="4" aria-label="4 stars, very good">★</label><label title="5 stars"><input type="radio" name="rating" value="5" aria-label="5 stars, excellent">★</label>
+     </fieldset></div>
+    <div class="fld"><label for="r_name">Your name <span class="req">*</span></label><input id="r_name" name="name" autocomplete="name" maxlength="80" required><span class="small mut">Shown as first name and last initial.</span></div>
+    <div class="fld"><label for="r_email">Email <span class="req">*</span></label><input id="r_email" name="email" type="email" autocomplete="email" maxlength="254" required><span class="small mut">Never shown. Used only to confirm you were a client.</span></div>
+    <div class="fld"><label for="r_type">Your loan <span class="req">*</span></label><select id="r_type" name="loanType" required><option value="">Choose one</option><option>Home purchase</option><option>First home purchase</option><option>Refinance</option><option>Cash-out refinance</option><option>Home equity / HELOC</option><option>VA loan</option><option>FHA loan</option><option>Investment property</option><option>Other</option></select></div>
+    <div class="fld"><label for="r_text">Your review <span class="req">*</span></label><textarea id="r_text" name="comment" maxlength="2000" rows="5" required placeholder="How did the process go? What stood out?"></textarea><span class="small mut">Please leave out account numbers, loan numbers and other private details. <span id="r_left">2000</span> characters left.</span></div>
+    <label class="check" style="margin-bottom:14px"><input type="checkbox" id="r_ok" name="consent" required> <span>Ryan helped me with my own loan, this review is about my experience, and I wasn't offered anything for it. Astro Lending may post it on this site with my first name and last initial. <span class="req">*</span></span></label>
+    <input type="text" id="r_hp" name="website_hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
+    <p class="msg" id="r_msg" role="alert"></p>
+    <button class="btn" type="submit">Send review</button>
+   </form>
+   <div id="r_done" hidden><h2 style="font-size:24px">Thank you!</h2><p>Your review was received. Ryan reads every review, and yours will appear here once it's posted, usually within a few days.</p><p class="mut small" id="r_prevnote">In this preview nothing is sent.</p></div>
+  </div>
+ </div>
+</div></section>
+
 <section class="view band" id="v-apply"><div class="wrap">
  <h1>Start your loan application</h1>
  <p class="mut">About ten minutes. Your progress saves on this device. We never ask for your Social Security number on this form; if you move forward, Ryan sends a secure link for that.</p>
@@ -804,8 +858,50 @@ $('a_clear').addEventListener('click',()=>{af.reset();store.set(AKEY,null);syncP
 $('a_again').addEventListener('click',()=>{af.hidden=false;$('a_done').hidden=true});
 $('a_copy').addEventListener('click',async e=>{try{await navigator.clipboard.writeText($('a_json').textContent);e.target.textContent='Copied'}catch(err){e.target.textContent='Select the text below to copy'}});
 
+/* ---------- client reviews ---------- */
+const rf=$('rf'),STAR='★★★★★',NOSTAR='☆☆☆☆☆';
+const starStr=n=>STAR.slice(0,Math.round(n))+NOSTAR.slice(0,5-Math.round(n));
+function drawReviews(d){
+ const list=(d&&Array.isArray(d.reviews))?d.reviews:[];
+ $('rv_empty').hidden=list.length>0;$('rv_sum').hidden=list.length===0;
+ if(list.length){const avg=d.average??list.reduce((s,r)=>s+r.rating,0)/list.length;
+  $('rv_avg').textContent=avg.toFixed(1);const st=$('rv_stars');st.textContent=STAR;const fill=document.createElement('i');fill.textContent=STAR;fill.style.width=(avg/5*100)+'%';st.append(fill);
+  $('rv_count').textContent=list.length===1?'from 1 client review':`average of ${list.length} client reviews`;
+  $('rv_sum').setAttribute('aria-label',`Average rating ${avg.toFixed(1)} out of 5 from ${list.length} reviews`)}
+ const ol=$('rv_list');ol.textContent='';
+ for(const r of list){const li=document.createElement('li');
+  const s=document.createElement('span');s.className='stars';s.textContent=starStr(r.rating);s.setAttribute('role','img');s.setAttribute('aria-label',`${r.rating} out of 5 stars`);
+  const q=document.createElement('blockquote');q.textContent=r.comment;
+  const w=document.createElement('div');w.className='who';const b=document.createElement('b');b.textContent=r.name;w.append(b);
+  const dt=r.date?new Date(r.date+'T12:00:00').toLocaleDateString('en-US',{month:'long',year:'numeric'}):'';
+  w.append(document.createTextNode(` · ${r.loanType}${dt?' · '+dt:''}`));
+  li.append(s,q,w);ol.append(li)}
+}
+drawReviews(null);
+if(LIVE)fetch('/api/reviews').then(r=>r.ok?r.json():null).then(d=>{if(d)drawReviews(d)}).catch(()=>{});
+rf.addEventListener('change',e=>{if(e.target.name==='rating'){$('r_rate').dataset.v=e.target.value;$('r_rate').classList.remove('bad')}});
+rf.addEventListener('input',e=>{e.target.classList.remove('bad');if(e.target.id==='r_text')$('r_left').textContent=2000-e.target.value.length});
+rf.addEventListener('submit',async e=>{
+ e.preventDefault();const bad=[];
+ const rating=Number((rf.querySelector('input[name=rating]:checked')||{}).value||0);
+ const body={name:$('r_name').value.trim(),email:$('r_email').value.trim(),rating,loanType:$('r_type').value,comment:$('r_text').value.trim(),consent:$('r_ok').checked,website:$('r_hp').value};
+ if(!rating)bad.push($('r_rate'));
+ if(!body.name)bad.push($('r_name'));
+ if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(body.email))bad.push($('r_email'));
+ if(!body.loanType)bad.push($('r_type'));
+ if(body.comment.length<20)bad.push($('r_text'));
+ if(!body.consent)bad.push($('r_ok'));
+ bad.forEach(el=>el.classList.add('bad'));
+ if(bad.length){$('r_msg').textContent=body.comment&&body.comment.length<20?'Please write at least a sentence about your experience, and check the highlighted fields.':'Please check the highlighted fields.';(bad[0].querySelector('input')||bad[0]).focus();return}
+ if(LIVE){$('r_msg').textContent='Sending…';
+  let res;try{const r=await fetch('/api/reviews',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});let d={};try{d=await r.json()}catch(x){}res={ok:r.ok,error:d.error||('HTTP '+r.status)}}catch(x){res={ok:false,error:'network error'}}
+  if(!res.ok){$('r_msg').textContent=res.error.startsWith('HTTP')||res.error==='network error'?'Your review could not be sent. Please try again, or email it to r.tom@corvalending.com.':res.error;return}
+  $('r_prevnote').hidden=true}
+ $('r_msg').textContent='';rf.hidden=true;$('r_done').hidden=false;
+});
+
 /* ---------- routing ---------- */
-const VIEWS=['home','programs','payment','buydown','rates','terms','process','apply'];
+const VIEWS=['home','programs','payment','buydown','rates','terms','process','reviews','apply'];
 document.querySelectorAll('.pmap button').forEach(b=>b.addEventListener('click',()=>{const t=$(b.dataset.step);t.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});t.querySelector('h2').focus({preventScroll:true})}));
 function route(){const h=location.hash.slice(1),v=VIEWS.includes(h)?h:'home';
  VIEWS.forEach(x=>$('v-'+x).classList.toggle('on',x===v));

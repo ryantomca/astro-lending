@@ -132,6 +132,22 @@ const SCHEMA = [
   `alter table loans add column if not exists monthly_mi numeric`,
   `alter table loans add column if not exists monthly_hoa numeric`,
   `alter table loans add column if not exists closing_costs numeric`,
+  // Client reviews from the public site. Every review starts as 'pending' and shows on the site only after a listed
+  // agent publishes it. The reviewer's email is private (used to check they were a client) and is never shown.
+  `create table if not exists reviews (
+     id uuid primary key,
+     name text not null,
+     email text not null,
+     rating int not null check (rating between 1 and 5),
+     loan_type text not null default '',
+     comment text not null,
+     status text not null default 'pending' check (status in ('pending','published','hidden')),
+     known_client boolean not null default false,
+     ip_hash text not null default '',
+     created_at timestamptz not null default now(),
+     decided_at timestamptz,
+     decided_by text)`,
+  `create index if not exists reviews_status on reviews(status, created_at)`,
 ];
 
 export async function db(): Promise<Sql> {
