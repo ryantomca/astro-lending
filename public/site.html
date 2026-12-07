@@ -11,11 +11,12 @@
 /* VOICE work: a money tool for home buyers, calm, exact, trustworthy
    IDEA a mission control console at night: deep space ground, starlight type, readouts that glow quietly
    PICTURE home page: a night sky over Earth's curved horizon with one lit house; tools: the live payment drawn large
-   COLOUR one fixed night palette: space #070b16, panels #0f1528, starlight ink #e9edf7, comet blue #7ea6ff, coral #ff7a59 for actions
+   COLOUR night palette (space #070b16, starlight ink #f3f6fc, comet blue #7ea6ff, coral #ff7a59) on header, hero and footer;
+          content on white paper: navy ink #0b1530, muted #48557a, blue #2556d1, coral #e4572e (see LIGHT CONTENT)
    TYPE Space Grotesk 700 display + Inter text
    LAYOUT header and hero over the sky, title across top with the scene beneath; tools put inputs left and live result right, results first on phones */
 :root{color-scheme:dark;
---bg:#070b16;--ink:#e9edf7;--mut:#98a3bd;
+--bg:#070b16;--ink:#f3f6fc;--mut:#b4bdd3;
 --pac:#7ea6ff;--band:#0a1022;--bandink:#ffffff;
 --pop:#ff7a59;--line:#222c47;--panel:#0f1528;
 --ok:#4fd1a1;--err:#ff8b80}
@@ -58,7 +59,7 @@ nav a[href="#apply"]:focus-visible{border-color:color-mix(in srgb,var(--pop) 70%
 .view{display:none}.view.on{display:block}
 .hero{background:transparent;color:#fff}
 .hero .row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px 48px;align-items:end}
-.hero p{color:#c9d3ea;font-size:18px}
+.hero p{color:#dfe6f5;font-size:18px}
 .ratecard{background:color-mix(in srgb,#fff 10%,transparent);border:1px solid color-mix(in srgb,#fff 22%,transparent);border-radius:14px;padding:18px 20px}
 .ratecard b{display:block;font:800 clamp(40px,5vw,56px)/1 'Space Grotesk',sans-serif}
 .mnd-rates-widget{max-width:100%;background:#fff;border-radius:6px;overflow:hidden}
@@ -136,7 +137,7 @@ legend{font:700 20px 'Space Grotesk',sans-serif;padding-right:10px}
 .msg{color:var(--err);font-size:14px;min-height:1em}
 .note{border-left:3px solid var(--pac);padding:10px 14px;background:var(--panel);border-radius:0 8px 8px 0;font-size:15px}
 pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;font-size:13px;overflow-x:auto;max-height:340px}
-footer{background:var(--band);border-top:1px solid var(--line);color:#dce8f5;font-size:14px}
+footer{background:var(--band);border-top:1px solid var(--line);color:#e6edf8;font-size:14px}
 footer a{color:#fff}
 footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:20px 40px}
 .eho{display:flex;gap:12px;align-items:center}
@@ -159,6 +160,19 @@ footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr)
 .pgrid p{margin:0}
 @media(max-width:600px){.psteps>li{grid-template-columns:34px minmax(0,1fr);gap:0 12px}.pnum{width:34px;height:34px;font-size:16px}.psteps>li::before{left:16px;top:34px}}
 @media(max-width:900px){.tool{grid-template-columns:minmax(0,1fr)}.tool>div{order:-1}.hero .row{grid-template-columns:minmax(0,1fr)}}
+/* LIGHT CONTENT: the night palette stays on the header, home hero and footer; reading and tool sections sit on white
+   paper with deep navy ink and a darker comet blue, so long text and numbers read with high contrast */
+.view.band,#v-home>.band:not(.hero){--bg:#ffffff;--ink:#0b1530;--mut:#48557a;--pac:#2556d1;--pop:#e4572e;--line:#d5ddec;--panel:#f1f4fa;--ok:#0f8a5f;--err:#c42f26;
+ color-scheme:light;background:var(--bg);color:var(--ink)}
+.view.band h1,.view.band h2,#v-home>.band:not(.hero) h2{color:#081029}
+.view.band .stars,.view.band .rvsum .stars i{color:#d98e04}
+.view.band .rvsum .stars{color:#d5ddec}
+.view.band .rate label{color:#c9d2e4}
+.view.band .rate[data-v="1"] label:nth-of-type(-n+1),.view.band .rate[data-v="2"] label:nth-of-type(-n+2),.view.band .rate[data-v="3"] label:nth-of-type(-n+3),.view.band .rate[data-v="4"] label:nth-of-type(-n+4),.view.band .rate[data-v="5"] label:nth-of-type(-n+5){color:#d98e04}
+.view.band .seg button[aria-pressed=true],.view.band .pmap b,#v-home>.band:not(.hero) .states span.ca{color:#fff}
+.view.band .panel,.view.band .pgrid>div{box-shadow:0 1px 2px #0b15300d}
+.view.band input,.view.band select,.view.band textarea{border-color:#c3cde0}
+.view.band :focus-visible,#v-home>.band:not(.hero) :focus-visible{outline-color:var(--pac)}
 /* client reviews */
 .rv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,25em);gap:32px 56px;align-items:start}
 .rvsum{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;margin:6px 0 22px}
