@@ -173,6 +173,7 @@ footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr)
 .view.band .panel,.view.band .pgrid>div{box-shadow:0 1px 2px #0b15300d}
 .view.band input,.view.band select,.view.band textarea{border-color:#c3cde0}
 .view.band :focus-visible,#v-home>.band:not(.hero) :focus-visible{outline-color:var(--pac)}
+#buydown:focus{outline:none}
 /* client reviews */
 .rv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,25em);gap:32px 56px;align-items:start}
 .rvsum{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;margin:6px 0 22px}
@@ -205,7 +206,7 @@ footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr)
    <span>Astro Lending<small>Ryan Mehlert Tom · NMLS #2606920</small></span>
   </a>
   <nav id="nav">
-   <a href="#home">Home</a><a href="#programs">Loan programs</a><a href="#payment">Payment</a><a href="#buydown">Buydowns</a><a href="#rates">Rates</a><a href="#terms">Home terms</a><a href="#process">Loan process</a><a href="#reviews">Reviews</a><a href="#apply">Apply</a><a href="/login">Client/Agent Login</a>
+   <a href="#home">Home</a><a href="#programs">Loan programs</a><a href="#calculator">Calculator</a><a href="#process">Loan process</a><a href="#reviews">Reviews</a><a href="#apply">Apply</a><a href="/login">Client/Agent Login</a>
   </nav>
  </div>
 </header>
@@ -218,7 +219,7 @@ footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr)
    <div>
     <h1>Astro Lending: home loans in California and 47 other states, in plain numbers.</h1>
     <p>Purchase, refinance and cash-out loans with Corva Lending. Run your own payment, compare buydowns and see sample pricing before we ever talk.</p>
-    <p style="display:flex;flex-wrap:wrap;gap:10px"><a class="btn" href="#apply">Start your application</a><a class="btn ghost" href="#payment">Estimate a payment</a></p>
+    <p style="display:flex;flex-wrap:wrap;gap:10px"><a class="btn" href="#apply">Start your application</a><a class="btn ghost" href="#calculator">Estimate a payment</a></p>
    </div>
    <div class="ratecard">
     <span class="small">Today's national averages from Mortgage News Daily</span>
@@ -228,7 +229,7 @@ footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr)
      <iframe title="Mortgage News Daily current mortgage rates" loading="lazy" src="https://widgets.mortgagenewsdaily.com/widget/f/rates?t=small&sc=true&c=13204a&u=&cbu=&w=178&h=260" width="180" height="260" frameborder="0" scrolling="no" style="border: solid 1px #13204a; border-width: 0 1px;box-sizing:border-box;width:180px;height:260px;display:block;"></iframe>
      <div class="w-footer" style="text-align: center; padding:4px 0;background-color: #13204a; color: #FFFFFF;">View More <a href="https://www.mortgagenewsdaily.com/mortgage-rates" target="_blank" rel="noopener" style="color: #FFFFFF;text-decoration:none;">Interest Rates</a></div>
     </div>
-    <p class="small" style="margin:10px 0 0;opacity:.85">Source: <a href="https://www.mortgagenewsdaily.com/mortgage-rates/mnd" target="_blank" rel="noopener" style="color:#fff">Mortgage News Daily</a> rate index, national averages for top-tier borrowers. Not an offer of credit. Your rate depends on credit, loan amount, property and lock period. <a href="#rates" style="color:#fff">See all programs</a></p>
+    <p class="small" style="margin:10px 0 0;opacity:.85">Source: <a href="https://www.mortgagenewsdaily.com/mortgage-rates/mnd" target="_blank" rel="noopener" style="color:#fff">Mortgage News Daily</a> rate index, national averages for top-tier borrowers. Not an offer of credit. Your rate depends on credit, loan amount, property and lock period. <a href="#programs" style="color:#fff">See all programs</a></p>
    </div>
   </div>
   <svg class="scene" viewBox="0 0 1200 320" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
@@ -264,10 +265,7 @@ footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr)
   <h2>Everything you need before you call</h2>
   <div class="tools">
    <a href="#programs"><b>Loan programs</b>Purchase, refinance, home equity, self-employed and investor programs available through Corva Lending.</a>
-   <a href="#payment"><b>Mortgage payment calculator</b>Principal, interest, taxes, insurance, HOA and mortgage insurance, with a live balance chart.</a>
-   <a href="#buydown"><b>Rate buydown calculator</b>Compare 2-1, 3-2-1 and 1-0 temporary buydowns against buying permanent points, with break-even months.</a>
-   <a href="#rates"><b>Sample rate sheet</b>Typical pricing by program, and how paying points or taking a lender credit moves your rate.</a>
-   <a href="#terms"><b>Payment terms for a home</b>Enter a specific house and see loan terms, projected payments, cash to close and the yearly payoff schedule.</a>
+   <a href="#calculator"><b>Payment and buydown calculator</b>Your full monthly payment with taxes, insurance, HOA and mortgage insurance, then what a 2-1, 3-2-1 or 1-0 buydown or permanent points would do to it.</a>
    <a href="#process"><b>How the loan process works</b>Every step from pre-qualification to funding: what you do, typical documents and rough timing.</a>
    <a href="#reviews"><b>Client reviews</b>Read what past clients say about working with Ryan, or leave a review of your own loan.</a>
    <a href="#apply"><b>Loan application</b>About ten minutes. No Social Security number needed to get started.</a>
@@ -287,9 +285,11 @@ footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr)
  </div></div>
 </section>
 
-<!-- PAYMENT -->
-<section class="view band" id="v-payment"><div class="wrap">
- <h1>Mortgage payment calculator</h1>
+<!-- CALCULATOR: monthly payment, then buydowns on the same loan -->
+<section class="view band" id="v-calculator"><div class="wrap">
+ <h1>Payment and buydown calculator</h1>
+ <p class="mut">Start with the home and loan. The buydown section below uses the same loan, so you can see how a temporary buydown or points change the payment. <a href="#buydown">Jump to buydowns</a></p>
+ <h2 style="font-size:26px;margin-top:22px">Monthly payment</h2>
  <div class="tool">
   <form class="panel" id="pf" onsubmit="return false">
    <div class="fld"><label for="p_price">Home price</label><input id="p_price" inputmode="numeric" value="850,000"></div>
@@ -317,21 +317,13 @@ footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr)
    <div class="kfig" id="p_k"></div>
    <h3>Loan balance and interest paid over time</h3>
    <div class="fig" id="p_fig"><svg id="p_svg" role="img" aria-label="Loan balance chart"></svg></div>
-   <p style="margin-top:14px"><a href="#terms">See full payment terms and payoff schedule for this home</a></p>
   </div>
  </div>
-</div></section>
 
-<!-- BUYDOWN -->
-<section class="view band" id="v-buydown"><div class="wrap">
- <h1>Interest rate buydown calculator</h1>
+ <h2 id="buydown" tabindex="-1" style="font-size:26px;margin-top:48px;padding-top:28px;border-top:2px solid var(--line);scroll-margin-top:90px">Rate buydowns</h2>
  <div class="tool">
   <form class="panel" onsubmit="return false">
-   <div class="fld"><label for="b_amt">Loan amount</label><input id="b_amt" inputmode="numeric" value="680,000"></div>
-   <div class="two">
-    <div class="fld"><label for="b_rate">Note rate %</label><input id="b_rate" inputmode="decimal" value="6.25"></div>
-    <div class="fld"><label for="b_term">Term</label><select id="b_term"><option value="30">30 years</option><option value="15">15 years</option></select></div>
-   </div>
+   <p class="small" style="margin:0 0 14px">Using the loan above: <b id="b_from"></b>. <a href="#calculator">Change it</a></p>
    <div class="fld"><span class="lbl">Buydown type</span><div class="seg" id="b_type"></div></div>
    <div id="b_perm" class="two">
     <div class="fld"><label for="b_pts">Points paid</label><input id="b_pts" inputmode="decimal" value="2"></div>
@@ -346,33 +338,6 @@ footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr)
    <div class="kfig" id="b_k" style="margin-top:18px"></div>
    <h3>All options side by side</h3>
    <div class="scroll"><table id="b_tbl"></table></div>
-  </div>
- </div>
-</div></section>
-
-<!-- RATES -->
-<section class="view band" id="v-rates"><div class="wrap">
- <h1>Today's mortgage rates</h1>
- <h2 style="font-size:22px;margin-top:8px">National market averages</h2>
- <!-- Official Mortgage News Daily "Rates Expanded" widget (mortgagenewsdaily.com/widgets). Do not alter the iframe code. -->
- <div class="mnd-rates-widget" style="width: 300px; height: 495px; font-size: 12px; margin-top:12px">
-  <div class="w-header" style="text-align: center; padding:4px 0;background-color: #13204a; color: #FFFFFF;"> <a href="https://www.mortgagenewsdaily.com/mortgage-rates" target="_blank" rel="noopener" style="color: #FFFFFF;text-decoration:none;">Mortgage Interest Rates</a></div>
-  <iframe title="Mortgage News Daily mortgage rate index" loading="lazy" src="https://widgets.mortgagenewsdaily.com/widget/f/rates?t=expanded&sn=true&sc=true&c=13204a&u=&cbu=&w=298&h=445" width="300" height="445" frameborder="0" scrolling="no" style="border: solid 1px #13204a; border-width: 0 1px;box-sizing:border-box;width:300px;height:445px;display:block;"></iframe>
-  <div class="w-footer" style="text-align: center; padding:4px 0;background-color: #13204a; color: #FFFFFF;">View More <a href="https://www.mortgagenewsdaily.com/mortgage-rates" target="_blank" rel="noopener" style="color: #FFFFFF;text-decoration:none;">Mortgage Rates</a></div>
- </div>
- <p class="small mut" style="margin-top:10px">Rates provided by <a href="https://www.mortgagenewsdaily.com/mortgage-rates/mnd" target="_blank" rel="noopener">Mortgage News Daily</a>. Their daily index is built from lender rate sheets and assumes a top-tier borrower paying about zero points; Freddie Mac's weekly survey is shown for comparison. These are national averages, not offers of credit or rates available to you.</p>
- <h2 style="font-size:22px;margin-top:36px">Sample rate sheet</h2>
- <p class="mut">Illustrative pricing for <span id="r_date"></span>, moved each day in line with Optimal Blue's 30-year conforming index (via FRED). Assumes a 760+ credit score, 75% loan-to-value, primary residence, single-family home and a 30-day lock. Not an offer or a rate lock.</p>
- <div class="fld" style="max-width:16em"><label for="r_amt">Loan amount for payments</label><input id="r_amt" inputmode="numeric" value="500,000"></div>
- <div class="scroll"><table id="r_tbl"></table></div>
- <div class="cols2" style="margin-top:40px">
-  <div>
-   <h2>Paying points or taking a credit</h2>
-   <p>Every program has a ladder of rates. Pay points (orange) to drop the rate, or choose a higher rate and receive a lender credit (green) toward closing costs. The bold row is par: no points, no credit.</p>
-   <p class="mut small">One point equals 1% of the loan amount. Shown for the conventional 30-year fixed at the loan amount above.</p>
-  </div>
-  <div>
-   <div class="ladder" id="r_lad"></div>
   </div>
  </div>
 </div></section>
@@ -419,37 +384,10 @@ footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr)
  </div>
 
  <div class="cols2" style="margin-top:36px">
-  <div><h2>Compare the numbers</h2><p>Once you have a program in mind, <a href="#payment">estimate a payment</a>, <a href="#buydown">compare buydowns</a> or look at <a href="#rates">sample pricing</a>.</p></div>
+  <div><h2>Compare the numbers</h2><p>Once you have a program in mind, <a href="#calculator">estimate a payment</a> or <a href="#buydown">compare buydowns</a>.</p></div>
   <div><h2>Talk it through</h2><p>Questions about which program fits? Reach Ryan at <a href="mailto:r.tom@corvalending.com">r.tom@corvalending.com</a>.</p><a class="btn" href="#apply">Start your application</a></div>
  </div>
  <p class="small mut" style="margin-top:24px">This page is general education, not a commitment to lend or a guarantee of approval, rate or terms. Program availability, guidelines and pricing vary by state and property and can change without notice. All loans are subject to credit approval, property and income verification, and underwriting guidelines. Not all applicants will qualify.</p>
-</div></section>
-
-<!-- TERMS -->
-<section class="view band" id="v-terms"><div class="wrap">
- <h1>Payment terms for a specific home</h1>
- <div class="tool">
-  <form class="panel" onsubmit="return false">
-   <div class="fld"><label for="t_addr">Property address</label><input id="t_addr" value="2418 Linden Ave, Pasadena, CA 91104"></div>
-   <div class="fld"><label for="t_type">Loan program</label><select id="t_type"><option>Conventional</option><option>FHA</option><option>VA</option><option>Jumbo</option></select></div>
-   <div class="two">
-    <div class="fld"><label for="t_cc">Closing costs, % of price</label><input id="t_cc" inputmode="decimal" value="3.5"></div>
-    <div class="fld"><label for="t_pre">Prepaids &amp; escrow $</label><input id="t_pre" inputmode="numeric" value="6,500"></div>
-   </div>
-   <p class="small mut" style="margin:0">Price, down payment, rate, term, taxes and insurance come from the <a href="#payment">payment calculator</a>. Change them there and this page follows.</p>
-  </form>
-  <div class="sheet">
-   <h2 id="t_title" style="font-size:24px">Loan terms</h2>
-   <p class="mut small" id="t_sub" style="margin:0"></p>
-   <h3>Loan terms</h3><dl class="dl" id="t_terms"></dl>
-   <h3>Projected payments</h3><div class="scroll"><table id="t_proj"></table></div>
-   <h3>Cash to close</h3><dl class="dl" id="t_cash"></dl>
-   <h3>Comparisons</h3><dl class="dl" id="t_cmp"></dl>
-   <p class="small mut" style="margin-top:14px">An estimate for discussion only, not a Loan Estimate. Your official Loan Estimate arrives within three business days of a complete application.</p>
-  </div>
- </div>
- <h2 style="margin-top:40px">Payoff schedule by year</h2>
- <div class="scroll"><table id="t_amort"></table></div>
 </div></section>
 
 <!-- LOAN PROCESS
@@ -738,7 +676,7 @@ P.forEach(k=>$(k).addEventListener('input',e=>{
  const price=num($('p_price').value);
  if(k==='p_downpct')$('p_down').value=Math.round(price*num($('p_downpct').value)/100).toLocaleString('en-US');
  if(k==='p_down'||k==='p_price'){if(k==='p_price')$('p_down').value=Math.round(price*num($('p_downpct').value)/100).toLocaleString('en-US');else $('p_downpct').value=price?(num($('p_down').value)/price*100).toFixed(1):0}
- store.set('calc',Object.fromEntries(P.map(q=>[q,$(q).value])));drawPay();drawTerms()}));
+ store.set('calc',Object.fromEntries(P.map(q=>[q,$(q).value])));drawPay();drawBuy()}));
 ['p_price','p_down','p_ins','p_hoa'].forEach(k=>$(k).addEventListener('blur',()=>commas($(k))));
 
 /* ---------- buydown ---------- */
@@ -753,7 +691,8 @@ const bOpt=(t,L,R,Y)=>{const note=pmt(L,R,Y);
 function drawBuy(){
  [...$('b_type').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===bType));
  $('b_perm').style.display=bType==='perm'?'':'none';
- const L=num($('b_amt').value),R=num($('b_rate').value),Y=num($('b_term').value),o=bOpt(bType,L,R,Y);
+ const ln=loan(),L=ln.L,R=ln.rate,Y=ln.yrs,o=bOpt(bType,L,R,Y);
+ $('b_from').textContent=`${usd(L)} at ${pct(R)} for ${Y} years`;
  const first=o.yrs.length?o.yrs[0]:{rate:R,p:o.note};
  $('b_headl').textContent=o.perm?'Payment at the bought-down rate':'Year one payment';
  $('b_big').textContent=usd(first.p);
@@ -767,66 +706,7 @@ function drawBuy(){
  store.set('bType',bType);
 }
 $('b_type').addEventListener('click',e=>{const b=e.target.closest('button');if(b){bType=b.dataset.t;drawBuy()}});
-['b_amt','b_rate','b_term','b_pts','b_per'].forEach(k=>$(k).addEventListener('input',drawBuy));
-$('b_amt').addEventListener('blur',()=>commas($('b_amt')));
-
-/* ---------- rate sheet (sample) ---------- */
-const FEES=1495;
-const RATES=[
- {p:'Conventional 30-year fixed',r:6.250,pt:.375,y:30},
- {p:'Conventional 20-year fixed',r:6.000,pt:.250,y:20},
- {p:'Conventional 15-year fixed',r:5.500,pt:.250,y:15},
- {p:'FHA 30-year fixed',r:5.875,pt:.500,y:30},
- {p:'VA 30-year fixed',r:5.750,pt:.250,y:30},
- {p:'Jumbo 30-year fixed',r:6.375,pt:.125,y:30},
- {p:'7/6 ARM, conventional',r:5.875,pt:0,y:30,arm:1},
- {p:'DSCR investor 30-year',r:7.250,pt:1.000,y:30}];
-const LADDER=[[5.625,2.125],[5.750,1.625],[5.875,1.250],[6.000,.875],[6.125,.500],[6.250,.375],[6.375,0],[6.500,-.375],[6.625,-.750],[6.750,-1.125],[6.875,-1.375]];
-const apr=(L,r,y,pts)=>{const m=pmt(L,r,y),net=L-L*pts/100-FEES;let lo=0,hi=30;for(let i=0;i<60;i++){const mid=(lo+hi)/2;pmt(net,mid,y)>m?hi=mid:lo=mid}return(lo+hi)/2};
-const fmtPts=v=>v>0?v.toFixed(3):v<0?'('+Math.abs(v).toFixed(3)+')':'0.000';
-/* The market averages shown to visitors come from the official Mortgage News Daily widgets (HTML above).
-   The sample rate sheet below is only nudged to Optimal Blue's daily 30-year index via FRED,
-   so the illustration stays near the market. The live site loads /api/rates; the preview uses this snapshot. */
-let MARKET={asOf:'2026-11-30',rows:[
- {id:'OBMMIC30YF',label:'30-year fixed conforming',rate:7.163,prev:7.121},
- {id:'OBMMIC15YF',label:'15-year fixed conforming',rate:6.424,prev:6.426},
- {id:'OBMMIJUMBO30YF',label:'30-year fixed jumbo',rate:7.428,prev:7.489},
- {id:'OBMMIFHA30YF',label:'30-year fixed FHA',rate:7.005,prev:6.951},
- {id:'OBMMIVA30YF',label:'30-year fixed VA',rate:6.790,prev:6.746}]};
-const BASE=RATES.map(x=>x.r),BASEL=LADDER.map(l=>l[0]);
-function drawMarket(){
- const c30=MARKET.rows.find(r=>r.id==='OBMMIC30YF'&&typeof r.rate==='number');
- if(c30){const shift=Math.round((c30.rate-BASE[0])*8)/8;RATES.forEach((x,i)=>x.r=BASE[i]+shift);LADDER.forEach((l,i)=>l[0]=BASEL[i]+shift)}
-}
-function drawRates(){
- const L=num($('r_amt').value)||500000;
- $('r_tbl').innerHTML=`<thead><tr><th>Program</th><th class="num">Rate</th><th class="num">Points</th><th class="num">APR</th><th class="num">P&amp;I</th></tr></thead><tbody>`+RATES.map(x=>`<tr><td>${x.p}${x.arm?'<br><span class="mut small">Fixed 7 years, then adjusts every 6 months</span>':''}</td><td class="num">${pct(x.r)}</td><td class="num">${fmtPts(x.pt)}</td><td class="num">${pct(apr(L,x.r,x.y,x.pt))}</td><td class="num">${usd(pmt(L,x.r,x.y))}</td></tr>`).join('')+'</tbody>';
- const mx=Math.max(...LADDER.map(l=>Math.abs(l[1])));
- $('r_lad').innerHTML=`<div class="mut small">Rate</div><div class="mut small" style="text-align:right;padding-right:8px">Credit</div><div class="mut small" style="padding-left:8px">Cost</div><div class="mut small v">Amount</div>`+LADDER.map(([r,pt])=>{const w=(Math.abs(pt)/mx*100).toFixed(1),par=pt===0?' par':'';return`<div class="${par}">${pct(r)}</div><div class="l">${pt<0?`<i style="width:${w}%"></i>`:''}</div><div class="r">${pt>0?`<i style="width:${w}%"></i>`:''}</div><div class="v${par}">${pt===0?'Par':(pt>0?'':'+')+usd(Math.abs(L*pt/100))}</div>`}).join('');
-}
-$('r_amt').addEventListener('input',drawRates);$('r_amt').addEventListener('blur',()=>commas($('r_amt')));
-$('r_date').textContent=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
-
-/* ---------- payment terms for a home ---------- */
-['t_addr','t_type','t_cc','t_pre'].forEach(k=>{const v=store.get('terms')?.[k];if(v!=null)$(k).value=v;$(k).addEventListener('input',()=>{store.set('terms',Object.fromEntries(['t_addr','t_type','t_cc','t_pre'].map(q=>[q,$(q).value])));drawTerms()})});
-function drawTerms(){
- const d=loan(),sch=schedule(d.L,d.rate,d.yrs),type=$('t_type').value;
- $('t_title').textContent=$('t_addr').value.trim()||'Your home';
- $('t_sub').textContent=`${type} ${d.yrs}-year fixed · ${usd(d.price)} purchase · ${d.ltv.toFixed(1)}% loan-to-value`;
- const dl=(id,rows)=>$(id).innerHTML=rows.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
- dl('t_terms',[['Loan amount',usd(d.L)],['Interest rate',pct(d.rate)],['Monthly principal & interest',usd(d.pi,2)],['Can the payment increase?','No, fixed rate'],['Prepayment penalty','No'],['Balloon payment','No']]);
- let miEnd=0;if(d.mi>0){const t=sch.findIndex(r=>r.b<=d.price*.78);miEnd=t<0?d.yrs*12:t+1}
- const esc_=d.tax+d.ins,band=(a,b,mi)=>`<tr><td>Years ${a}–${b}</td><td class="num">${usd(d.pi)}</td><td class="num">${mi?usd(d.mi):'—'}</td><td class="num">${usd(esc_)}</td><td class="num">${usd(d.hoa)}</td><td class="num"><b>${usd(d.pi+esc_+d.hoa+(mi?d.mi:0))}</b></td></tr>`;
- const miY=Math.ceil(miEnd/12);
- $('t_proj').innerHTML=`<thead><tr><th>Period</th><th class="num">P&amp;I</th><th class="num">Mort. ins.</th><th class="num">Tax + ins.</th><th class="num">HOA</th><th class="num">Total</th></tr></thead><tbody>`+(d.mi>0&&miY<d.yrs?band(1,miY,1)+band(miY+1,d.yrs,0):band(1,d.yrs,d.mi>0))+'</tbody>';
- const cc=d.price*num($('t_cc').value)/100,pre=num($('t_pre').value);
- dl('t_cash',[['Down payment',usd(d.down)],['Estimated closing costs',usd(cc)],['Estimated cash to close',`<b>${usd(d.down+cc)}</b>`],['Prepaids and initial escrow (not included above)',usd(pre)]]);
- const f5=sch.slice(0,60),paid5=f5.reduce((a,r)=>a+r.int+r.pr,0)+d.mi*Math.min(60,miEnd),prin5=f5.reduce((a,r)=>a+r.pr,0),totInt=sch.reduce((a,r)=>a+r.int,0);
- dl('t_cmp',[['Total paid in first 5 years',usd(paid5)],['Principal paid off in 5 years',usd(prin5)],['Total interest percentage (TIP)',(totInt/d.L*100).toFixed(2)+'%'],['Mortgage insurance ends',d.mi>0?`About month ${miEnd} (78% LTV)`:'None']]);
- let rows='',cumI=0;const y0=new Date().getFullYear();
- for(let y=0;y<d.yrs;y++){const s=sch.slice(y*12,y*12+12),i=s.reduce((a,r)=>a+r.int,0),p=s.reduce((a,r)=>a+r.pr,0);cumI+=i;rows+=`<tr><td>Year ${y+1} <span class="mut small">(${y0+y})</span></td><td class="num">${usd(p)}</td><td class="num">${usd(i)}</td><td class="num">${usd(cumI)}</td><td class="num">${usd(s[s.length-1].b)}</td><td class="num">${d.price?((1-s[s.length-1].b/d.price)*100).toFixed(1)+'%':''}</td></tr>`}
- $('t_amort').innerHTML=`<thead><tr><th>Year</th><th class="num">Principal</th><th class="num">Interest</th><th class="num">Total interest</th><th class="num">Ending balance</th><th class="num">Equity</th></tr></thead><tbody>${rows}</tbody>`;
-}
+['b_pts','b_per'].forEach(k=>$(k).addEventListener('input',drawBuy));
 
 /* ---------- application ---------- */
 const af=$('af'),AKEY='appDraft';
@@ -915,15 +795,17 @@ rf.addEventListener('submit',async e=>{
 });
 
 /* ---------- routing ---------- */
-const VIEWS=['home','programs','payment','buydown','rates','terms','process','reviews','apply'];
+const VIEWS=['home','programs','calculator','process','reviews','apply'];
+// Old links: the payment and buydown tabs are now one calculator tab; the rates and home terms tabs were removed.
+const ALIAS={payment:'calculator',buydown:'calculator',rates:'home',terms:'home'};
 document.querySelectorAll('.pmap button').forEach(b=>b.addEventListener('click',()=>{const t=$(b.dataset.step);t.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});t.querySelector('h2').focus({preventScroll:true})}));
-function route(){const h=location.hash.slice(1),v=VIEWS.includes(h)?h:'home';
+function route(){const h=location.hash.slice(1),v=VIEWS.includes(h)?h:(ALIAS[h]||'home');
  VIEWS.forEach(x=>$('v-'+x).classList.toggle('on',x===v));
  document.querySelectorAll('#nav a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
- if(v==='payment')drawPay();window.scrollTo(0,0)}
+ if(v==='calculator'){drawPay();drawBuy()}
+ if(h==='buydown'){requestAnimationFrame(()=>{$('buydown').scrollIntoView();$('buydown').focus({preventScroll:true})})}else window.scrollTo(0,0)}
 window.addEventListener('hashchange',route);
-drawMarket();drawBuy();drawRates();drawTerms();route();drawPay();
-if(LIVE)fetch('/api/rates').then(r=>r.ok?r.json():null).then(d=>{if(d&&d.asOf&&Array.isArray(d.rows)&&d.rows.length){MARKET=d;drawMarket();drawRates()}}).catch(()=>{});
+drawBuy();route();drawPay();
 }
 </script>
 </body>
